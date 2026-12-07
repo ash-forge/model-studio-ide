@@ -13,8 +13,10 @@ $distDir = Join-Path $root "dist"
 New-Item -ItemType Directory -Force -Path $distDir | Out-Null
 
 if (-not $SkipTests) {
-    Write-Host "[1/4] Running ModelStudio.Tests (Release)..." -ForegroundColor Cyan
-    dotnet test (Join-Path $root "ModelStudio.slnx") -c Release
+    Write-Host "[1/4] Building & Running ModelStudio.Tests (Release)..." -ForegroundColor Cyan
+    dotnet build (Join-Path $root "ModelStudioIDE.csproj") -c Release
+    if ($LASTEXITCODE -ne 0) { throw "dotnet build failed with exit code $LASTEXITCODE" }
+    dotnet test (Join-Path $root "ModelStudio.Tests\ModelStudio.Tests.csproj") -c Release
     if ($LASTEXITCODE -ne 0) { throw "dotnet test failed with exit code $LASTEXITCODE" }
 }
 

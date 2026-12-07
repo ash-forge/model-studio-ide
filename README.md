@@ -44,15 +44,18 @@
 ## 🛠️ Build, Test & CLI Quick Start
 
 ```bash
-dotnet build ModelStudio.slnx -c Release
-dotnet test ModelStudio.slnx -c Release
-dotnet run --project ModelStudio.App -c Release
+# Build and launch the WPF IDE directly from the repo root (or CLI help on Linux/macOS)
+dotnet build -c Release
+dotnet run
+
+# Run tests directly from the repo root
+dotnet run -- test
 
 # CLI: Create, curate, train natively on CPU, and generate text (Zero Python!)
-dotnet run --project ModelStudio.Core -- init ./my_llm --name my-llm --preset tiny
-dotnet run --project ModelStudio.Core -- curate ./my_corpus ./my_llm --vocab 512
-dotnet run --project ModelStudio.Core -- train ./my_llm --engine cpu --steps 40
-dotnet run --project ModelStudio.Core -- generate ./my_llm/out/my-llm-q8_0.gguf ./my_llm/out/tokenizer.json --prompt "Hello"
+dotnet run -- init ./my_llm --name my-llm --preset tiny
+dotnet run -- curate ./my_corpus ./my_llm --vocab 512
+dotnet run -- train ./my_llm --engine cpu --steps 40
+dotnet run -- generate ./my_llm/out/my-llm-q8_0.gguf ./my_llm/out/tokenizer.json --prompt "Hello"
 ```
 
 ---

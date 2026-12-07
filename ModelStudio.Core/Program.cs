@@ -6,9 +6,9 @@ using ModelStudio.Core.Creation;
 
 namespace ModelStudio.Core;
 
-class Program
+public class Program
 {
-    static async Task<int> Main(string[] args)
+    public static async Task<int> Main(string[] args)
     {
         if (args.Length > 0)
         {
