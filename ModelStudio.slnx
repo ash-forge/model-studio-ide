@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="ModelStudio.Core/ModelStudio.Core.csproj" />
+  <Project Path="ModelStudio.App/ModelStudio.App.csproj" />
+  <Project Path="ModelStudio.Tests/ModelStudio.Tests.csproj" />
+</Solution>

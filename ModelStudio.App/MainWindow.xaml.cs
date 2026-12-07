@@ -37,11 +37,40 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         Loaded += MainWindow_Loaded;
+
+        ViewCreateStudio.StatusChanged += msg => TxtStatus.Text = msg;
+        ViewCreateStudio.OpenModelInInspectorRequested += path =>
+        {
+            LoadModelFile(path);
+            Nav_Click(NavTensors, new RoutedEventArgs());
+        };
+
+        ViewEcosystemHub.StatusChanged += msg => TxtStatus.Text = msg;
+        ViewEcosystemHub.OpenModelInInspectorRequested += path =>
+        {
+            LoadModelFile(path);
+            Nav_Click(NavTensors, new RoutedEventArgs());
+        };
     }
 
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
-        TxtStatus.Text = "Ready — Click '📁 Open Model (.gguf)' to load a model file.";
+        // Keep window cleanly inside current monitor WorkArea (e.g. 150% DPI screens)
+        var work = SystemParameters.WorkArea;
+        if (work.Width > 0 && work.Height > 0)
+        {
+            if (Width > work.Width - 24) Width = Math.Max(MinWidth, work.Width - 24);
+            if (Height > work.Height - 24) Height = Math.Max(MinHeight, work.Height - 24);
+            Left = Math.Max(work.Left + 8, work.Left + (work.Width - Width) / 2);
+            Top = Math.Max(work.Top + 8, work.Top + (work.Height - Height) / 2);
+        }
+
+        TxtStatus.Text = "Ready — Click '✨ New Model' to create & train an LLM from scratch, or '📁 Open Model' to inspect any GGUF/SafeTensors file.";
+    }
+
+    private void BtnNewModel_Click(object sender, RoutedEventArgs e)
+    {
+        Nav_Click(NavCreateBlueprint, new RoutedEventArgs());
     }
 
     private void BtnMinimize_Click(object sender, RoutedEventArgs e)
@@ -81,8 +110,15 @@ public partial class MainWindow : Window
         ViewProfiler.Visibility = Visibility.Collapsed;
         ViewBrowser.Visibility = Visibility.Collapsed;
         ViewTranslationMatrix.Visibility = Visibility.Collapsed;
+        ViewCreateStudio.Visibility = Visibility.Collapsed;
+        ViewEcosystemHub.Visibility = Visibility.Collapsed;
 
         // Reset nav button backgrounds
+        NavCreateBlueprint.Background = System.Windows.Media.Brushes.Transparent;
+        NavCreateCorpus.Background = System.Windows.Media.Brushes.Transparent;
+        NavCreateTrain.Background = System.Windows.Media.Brushes.Transparent;
+        NavCreateChat.Background = System.Windows.Media.Brushes.Transparent;
+        NavEcosystemHub.Background = System.Windows.Media.Brushes.Transparent;
         NavTensors.Background = System.Windows.Media.Brushes.Transparent;
         NavHeader.Background = System.Windows.Media.Brushes.Transparent;
         NavLora.Background = System.Windows.Media.Brushes.Transparent;
@@ -102,6 +138,11 @@ public partial class MainWindow : Window
 
         // Reset text colors
         var grayBrush = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#9CA3AF"));
+        NavCreateBlueprint.Foreground = grayBrush;
+        NavCreateCorpus.Foreground = grayBrush;
+        NavCreateTrain.Foreground = grayBrush;
+        NavCreateChat.Foreground = grayBrush;
+        NavEcosystemHub.Foreground = grayBrush;
         NavTensors.Foreground = grayBrush;
         NavHeader.Foreground = grayBrush;
         NavLora.Foreground = grayBrush;
@@ -142,6 +183,11 @@ public partial class MainWindow : Window
             case 13: ViewProfiler.Visibility = Visibility.Visible; break;
             case 14: ViewBrowser.Visibility = Visibility.Visible; break;
             case 15: ViewTranslationMatrix.Visibility = Visibility.Visible; RenderTranslationMatrixAndAnatomy(); break;
+            case 16: ViewCreateStudio.Visibility = Visibility.Visible; ViewCreateStudio.SelectStep(0); break;
+            case 17: ViewCreateStudio.Visibility = Visibility.Visible; ViewCreateStudio.SelectStep(1); break;
+            case 18: ViewCreateStudio.Visibility = Visibility.Visible; ViewCreateStudio.SelectStep(2); break;
+            case 19: ViewCreateStudio.Visibility = Visibility.Visible; ViewCreateStudio.SelectStep(3); break;
+            case 20: ViewEcosystemHub.Visibility = Visibility.Visible; _ = ViewEcosystemHub.RefreshAsync(); break;
         }
 
         var navText = (btn.Content as StackPanel)?.Children.OfType<TextBlock>().FirstOrDefault()?.Text ?? "Workspace";
@@ -548,6 +594,39 @@ public partial class MainWindow : Window
         var (success, summary) = ModelMerger.PreviewMerge(plan);
         TxtMergeLog.Text = summary;
         if (success) MessageBox.Show(summary, "Merge Plan Configured", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private async void BtnExecuteMerge_Click(object sender, RoutedEventArgs e)
+    {
+        var pathA = _modelAPath ?? _currentFilePath ?? "";
+        var pathB = _modelBPath ?? "";
+        if (string.IsNullOrWhiteSpace(pathA) || string.IsNullOrWhiteSpace(pathB))
+        {
+            MessageBox.Show("Select both Model A and Model B (.gguf) before executing a binary merge.", "Models Required", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var saveDialog = new SaveFileDialog
+        {
+            Title = "Save Merged GGUF Model",
+            Filter = "GGUF Model Files (*.gguf)|*.gguf",
+            FileName = $"{Path.GetFileNameWithoutExtension(pathA)}-SLERP-Merged.gguf"
+        };
+        if (saveDialog.ShowDialog() != true) return;
+
+        var plan = new ModelMergePlan
+        {
+            ModelAPath = pathA,
+            ModelBPath = pathB,
+            SlerpRatio = (float)SliderSlerpRatio.Value
+        };
+
+        TxtStatus.Text = "Executing real binary SLERP merge...";
+        TxtMergeLog.Text = "Merging tensors on background thread...\n";
+        var (ok, msg) = await System.Threading.Tasks.Task.Run(() => ModelMerger.ExecuteMerge(plan, saveDialog.FileName));
+        TxtMergeLog.Text = msg;
+        TxtStatus.Text = ok ? $"Merged model saved to {Path.GetFileName(saveDialog.FileName)}" : "Merge failed";
+        MessageBox.Show(msg, ok ? "Merge Complete" : "Merge Error", MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Error);
     }
 
     private void BtnSplitModel_Click(object sender, RoutedEventArgs e)

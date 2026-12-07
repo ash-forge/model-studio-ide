@@ -1,6 +1,6 @@
 import os, sys, shutil, subprocess
 
-repo_dir = r"C:\Users\admin\source\model-studio-ide"
+repo_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 publish_dir = os.path.join(repo_dir, "publish")
 win_pub = os.path.join(publish_dir, "win-x64")
 linux_pub = os.path.join(publish_dir, "linux-x64")

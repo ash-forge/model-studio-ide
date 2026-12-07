@@ -32,7 +32,8 @@ public class SafeTensorsReader
             Magic = 0x53414645, // 'SAFE'
             Version = 1,
             MetadataCount = 0,
-            TensorCount = 0
+            TensorCount = 0,
+            DataOffset = (long)(8UL + headerLen)
         };
 
         header.Metadata["general.architecture"] = "safetensors";

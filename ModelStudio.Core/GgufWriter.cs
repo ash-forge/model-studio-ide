@@ -96,6 +96,14 @@ public class GgufWriter
         }
     }
 
+    public static void WriteGgufStringPublic(BinaryWriter writer, string str) => WriteGgufString(writer, str);
+
+    public static void WriteGgufKeyValue(BinaryWriter writer, string key, object value)
+    {
+        WriteGgufString(writer, key);
+        WriteGgufValue(writer, value);
+    }
+
     private static void WriteGgufString(BinaryWriter writer, string str)
     {
         var bytes = Encoding.UTF8.GetBytes(str);
@@ -206,6 +214,9 @@ public class GgufWriter
     {
         switch (type)
         {
+            case GgufValueType.Uint8:
+                writer.Write(Convert.ToByte(item));
+                break;
             case GgufValueType.String:
                 WriteGgufString(writer, item?.ToString() ?? "");
                 break;

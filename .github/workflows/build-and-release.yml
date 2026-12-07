@@ -1,80 +1,95 @@
-name: Build & Release ModelStudio IDE
+name: Build, Test & Release ModelStudio IDE
 
 on:
   push:
-    tags:
-      - 'v*'
+    branches: [ master, main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ master, main ]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  build:
-    name: Build ${{ matrix.os }} (${{ matrix.target }})
+  test-windows:
+    name: Build & Test (Windows WPF + Core)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore & Build Solution
+        run: dotnet build ModelStudio.slnx -c Release
+      - name: Run Unit & End-to-End Tests
+        run: dotnet test ModelStudio.Tests/ModelStudio.Tests.csproj -c Release --no-build --verbosity normal
+
+  test-linux:
+    name: Build & Test (Linux Core CLI)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build & Test Cross-Platform Core
+        run: dotnet test ModelStudio.Tests/ModelStudio.Tests.csproj -c Release --verbosity normal
+
+  release-packages:
+    name: Package ${{ matrix.target }}
+    needs: [ test-windows, test-linux ]
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
         include:
-          - os: windows-latest
-            target: win-x64
-            artifact_name: ModelStudio-v1.0.0-Windows-x64.zip
           - os: ubuntu-latest
             target: linux-x64
-            artifact_name: model-studio-ide_1.0.0_amd64.deb
           - os: macos-latest
             target: osx-arm64
-            artifact_name: ModelStudio-v1.0.0-macOS-arm64.zip
-
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Setup .NET 10 SDK
-        uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
 
-      - name: Build & Publish Single-File Binary
+      - name: Publish Single-File CLI (${{ matrix.target }})
         run: |
-          dotnet publish ModelStudio.Core/ModelStudio.Core.csproj -c Release -r ${{ matrix.target }} --self-contained true -p:PublishSingleFile=true -o publish/${{ matrix.target }}
+          dotnet publish ModelStudio.Core/ModelStudio.Core.csproj -c Release -r ${{ matrix.target }} --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -o publish/${{ matrix.target }}
 
-      - name: Package macOS Build (.zip)
+      - name: Package macOS CLI (.zip)
         if: matrix.target == 'osx-arm64'
         run: |
+          VER="${GITHUB_REF_NAME}"
           mkdir -p publish/macOS
           cp publish/osx-arm64/ModelStudio.Core publish/macOS/model-studio-ide
-          cd publish && zip -r ../ModelStudio-v1.0.0-macOS-arm64.zip macOS/
+          cp README.md LICENSE publish/macOS/
+          cd publish && zip -r "../ModelStudio-CLI-${VER}-macOS-arm64.zip" macOS/
 
-      - name: Package Windows Build (.zip)
-        if: matrix.target == 'win-x64'
-        run: |
-          Compress-Archive -Path publish/win-x64/* -DestinationPath ModelStudio-v1.0.0-Windows-x64.zip -Force
-        shell: pwsh
-
-      - name: Package Linux Build (.deb)
+      - name: Package Linux CLI (.deb)
         if: matrix.target == 'linux-x64'
         run: |
-          mkdir -p debian_pkg/DEBIAN debian_pkg/usr/bin debian_pkg/usr/share/applications
+          VER="${GITHUB_REF_NAME#v}"
+          mkdir -p debian_pkg/DEBIAN debian_pkg/usr/bin
           cp publish/linux-x64/ModelStudio.Core debian_pkg/usr/bin/model-studio-ide
           chmod +x debian_pkg/usr/bin/model-studio-ide
-          cat << 'EOF' > debian_pkg/DEBIAN/control
+          cat << EOF > debian_pkg/DEBIAN/control
           Package: model-studio-ide
-          Version: 1.0.0
+          Version: ${VER}
           Section: utils
           Priority: optional
           Architecture: amd64
           Maintainer: ash-forge <admin@ash-forge.com>
-          Description: ModelStudio IDE - Visual Model & GGUF Precision Tuner
+          Description: ModelStudio IDE CLI - Create, Train, Quantize & Inspect AI Models
           EOF
-          dpkg-deb --build debian_pkg model-studio-ide_1.0.0_amd64.deb
+          dpkg-deb --build debian_pkg "model-studio-ide_${VER}_amd64.deb"
 
-      - name: Upload Artifacts to Release
-        uses: softprops/action-gh-release@v1
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Upload Cross-Platform CLI Assets to Release
+        uses: softprops/action-gh-release@v2
         with:
           files: |
-            *.zip
-            *.deb
+            ModelStudio-CLI-*.zip
+            model-studio-ide_*_amd64.deb
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

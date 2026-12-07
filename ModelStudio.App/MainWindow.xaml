@@ -1,8 +1,9 @@
 <Window x:Class="ModelStudio.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="ModelStudio IDE — Visual Model &amp; GGUF Architecture Inspector" 
-        Height="760" Width="1280" MinHeight="680" MinWidth="1024"
+        xmlns:views="clr-namespace:ModelStudio.App.Views"
+        Title="ModelStudio IDE — Create, Train &amp; Inspect AI Models" 
+        Height="720" Width="1240" MinHeight="620" MinWidth="960"
         WindowStartupLocation="CenterScreen" WindowStyle="None" AllowsTransparency="True"
         Background="{DynamicResource BrushMainBg}" Foreground="#FFFFFF">
     <WindowChrome.WindowChrome>
@@ -154,7 +155,7 @@
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="⬡ ModelStudio IDE" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource BrushPrimaryAccent}"/>
                     <Border Background="{DynamicResource BrushBorder}" CornerRadius="4" Padding="6,2" Margin="10,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="v1.0.0 Pro" FontSize="11" Foreground="#10B981" FontWeight="Bold"/>
+                        <TextBlock Text="v2.0.0 Pro" FontSize="11" Foreground="#10B981" FontWeight="Bold"/>
                     </Border>
                 </StackPanel>
 
@@ -176,6 +177,20 @@
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="BtnNewModel" Click="BtnNewModel_Click" Margin="0,0,8,0"
+                                Background="#EC4899" Foreground="White" FontWeight="Bold" Padding="14,8" BorderThickness="0" Cursor="Hand">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                </ControlTemplate>
+                            </Button.Template>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="✨ New Model" FontWeight="Bold"/>
+                            </StackPanel>
+                        </Button>
+
                         <Button x:Name="BtnOpenModel" Click="BtnOpenModel_Click" 
                                 Background="{DynamicResource BrushPrimaryAccent}" Foreground="White" FontWeight="Bold" Padding="14,8" BorderThickness="0" Cursor="Hand">
                             <Button.Template>
@@ -252,6 +267,36 @@
                 <Border Grid.Column="0" Background="{DynamicResource BrushPanelBg}" CornerRadius="8" Padding="10" Margin="0,0,8,0">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel>
+                            <!-- CATEGORY 0: CREATE & TRAIN MODELS -->
+                            <TextBlock Text="CREATE &amp; TRAIN MODELS" FontSize="11" FontWeight="Bold" Foreground="#EC4899" Margin="8,4,0,6"/>
+                            <Button x:Name="NavCreateBlueprint" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="16">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="🧬 New Model &amp; Blueprint"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="NavCreateCorpus" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="17">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="📚 Corpus &amp; BPE Tokenizer"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="NavCreateTrain" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="18">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="🔥 Train &amp; Export Studio"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="NavCreateChat" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="19">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="⚡ Native C# Chat &amp; Test"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="NavEcosystemHub" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="20">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="🛸 Studio Ecosystem Hub"/>
+                                </StackPanel>
+                            </Button>
+
+                            <Separator Background="{DynamicResource BrushBorder}" Margin="4,8"/>
+
                             <!-- CATEGORY 1: ARCHITECTURE & TENSORS -->
                             <TextBlock Text="ARCHITECTURE &amp; TENSORS" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource BrushPrimaryAccent}" Margin="8,4,0,6"/>
                             <Button x:Name="NavTensors" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="0" Background="{DynamicResource BrushPrimaryAccent}" Foreground="White">
@@ -759,7 +804,10 @@
                                 <Slider x:Name="SliderSlerpRatio" Minimum="0.0" Maximum="1.0" Value="0.5" TickFrequency="0.05" IsSnapToTickEnabled="True" Margin="0,0,0,6"/>
                                 <TextBlock x:Name="TxtSlerpValue" Text="Ratio: 50% Model A / 50% Model B" FontSize="12" Foreground="#10B981" HorizontalAlignment="Center" Margin="0,0,0,14"/>
 
-                                <Button Content="⚡ Generate FrankenMerge Plan" Click="BtnPreviewMerge_Click" Padding="12,10" Background="#EC4899" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand" Margin="0,0,0,12"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                    <Button Content="⚡ Preview Merge Plan" Click="BtnPreviewMerge_Click" Padding="12,10" Background="{DynamicResource BrushHeaderBg}" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand" Margin="0,0,8,0"/>
+                                    <Button Content="🔥 Execute Binary SLERP Merge" Click="BtnExecuteMerge_Click" Padding="12,10" Background="#EC4899" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand"/>
+                                </StackPanel>
                                 <TextBox x:Name="TxtMergeLog" IsReadOnly="True" Height="100" TextWrapping="Wrap" Background="{DynamicResource BrushMainBg}" Foreground="#EC4899" FontFamily="Consolas" FontSize="11" Padding="8" BorderBrush="{DynamicResource BrushBorder}"/>
                             </StackPanel>
                         </Border>
@@ -1102,13 +1150,18 @@
                             </Grid>
                         </Grid>
                     </Grid>
+                    <!-- VIEW 16-19: FROM-SCRATCH LLM CREATION, TRAINING & NATIVE CHAT STUDIO -->
+                    <views:ModelCreationStudioView x:Name="ViewCreateStudio" Visibility="Collapsed"/>
+
+                    <!-- VIEW 20: SOVEREIGN STUDIO ECOSYSTEM HUB -->
+                    <views:EcosystemHubView x:Name="ViewEcosystemHub" Visibility="Collapsed"/>
                 </Grid>
             </Grid>
 
             <!-- STATUS BAR -->
             <Border Grid.Row="3" Background="{DynamicResource BrushPanelBg}" CornerRadius="6" Padding="12,8" Margin="0,12,0,0">
                 <Grid>
-                    <TextBlock x:Name="TxtStatus" Text="Ready — ModelStudio IDE v1.0.0 Pro" FontSize="12" Foreground="#9CA3AF"/>
+                    <TextBlock x:Name="TxtStatus" Text="Ready — ModelStudio IDE v2.0.0 Pro (Create, Train &amp; Inspect Models)" FontSize="12" Foreground="#9CA3AF"/>
                     <TextBlock Text="Barrer Software © 2026" FontSize="12" Foreground="#6B7280" HorizontalAlignment="Right"/>
                 </Grid>
             </Border>
