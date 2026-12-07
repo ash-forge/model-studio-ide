@@ -59,11 +59,13 @@ public static class NetworkStoragePaths
     public static bool IsIgnoredNasOrSystemPath(string fullPath)
     {
         if (string.IsNullOrWhiteSpace(fullPath)) return false;
-        var fileName = Path.GetFileName(fullPath);
-        if (!string.IsNullOrEmpty(fileName) && IgnoredJunkFiles.Contains(fileName))
+        var segments = fullPath.Split(['\\', '/'], StringSplitOptions.RemoveEmptyEntries);
+        if (segments.Length == 0) return false;
+
+        if (IgnoredJunkFiles.Contains(segments[^1]))
             return true;
 
-        foreach (var seg in fullPath.Split(['\\', '/'], StringSplitOptions.RemoveEmptyEntries))
+        foreach (var seg in segments)
         {
             if (IgnoredNasSegments.Contains(seg) || seg.StartsWith(".Trash-", StringComparison.OrdinalIgnoreCase))
                 return true;
