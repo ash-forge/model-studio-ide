@@ -233,9 +233,16 @@ public static class NetworkStoragePaths
                 roots.Add(new NetworkStorageRoot($"{letter}: ({normalizedRemote})", targetPath, letter, normalizedRemote, IsNetwork: true, IsMountedInCurrentToken: mounted));
             }
         }
-        else if (OperatingSystem.IsLinux())
+        else
         {
-            if (File.Exists("/proc/mounts"))
+            if (Directory.Exists("/") && seenPaths.Add("/"))
+                roots.Add(new NetworkStorageRoot("/ (Root Filesystem)", "/", null, null, IsNetwork: false, IsMountedInCurrentToken: true));
+
+            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            if (!string.IsNullOrWhiteSpace(home) && Directory.Exists(home) && seenPaths.Add(home))
+                roots.Add(new NetworkStorageRoot($"{home} (Home)", home, null, null, IsNetwork: false, IsMountedInCurrentToken: true));
+
+            if (OperatingSystem.IsLinux() && File.Exists("/proc/mounts"))
             {
                 try
                 {
@@ -249,6 +256,18 @@ public static class NetworkStoragePaths
                         if (!NetworkFsTypes.Contains(fs)) continue;
                         if (seenPaths.Add(mp))
                             roots.Add(new NetworkStorageRoot($"{mp} ({fs}: {src})", mp, null, src, IsNetwork: true, IsMountedInCurrentToken: Directory.Exists(mp)));
+                    }
+                }
+                catch { }
+            }
+            else if (OperatingSystem.IsMacOS() && Directory.Exists("/Volumes"))
+            {
+                try
+                {
+                    foreach (var vol in Directory.EnumerateDirectories("/Volumes"))
+                    {
+                        if (seenPaths.Add(vol))
+                            roots.Add(new NetworkStorageRoot($"{Path.GetFileName(vol)} ({vol})", vol, null, null, IsNetwork: false, IsMountedInCurrentToken: true));
                     }
                 }
                 catch { }
