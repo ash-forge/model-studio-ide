@@ -2,11 +2,16 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
 using Microsoft.Win32;
 using ModelStudio.Core;
+using ModelStudio.Core.Creation;
 
 namespace ModelStudio.App;
 
@@ -33,6 +38,42 @@ public partial class MainWindow : Window
     private List<MetadataItem> _metadataItems = new();
     private string? _currentFilePath;
 
+    private bool _isSuppressingNav;
+
+    private const int WmGetMinMaxInfo = 0x0024;
+    private const uint MonitorDefaultToNearest = 0x00000002;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativePoint { public int X; public int Y; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeRect { public int Left, Top, Right, Bottom; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MinMaxInfo
+    {
+        public NativePoint PtReserved;
+        public NativePoint PtMaxSize;
+        public NativePoint PtMaxPosition;
+        public NativePoint PtMinTrackSize;
+        public NativePoint PtMaxTrackSize;
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
+    private struct MonitorInfo
+    {
+        public int CbSize;
+        public NativeRect RcMonitor;
+        public NativeRect RcWork;
+        public uint DwFlags;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint dwFlags);
+
+    [DllImport("user32.dll", CharSet = CharSet.Auto)]
+    private static extern bool GetMonitorInfo(IntPtr hMonitor, ref MonitorInfo lpmi);
+
     public MainWindow()
     {
         InitializeComponent();
@@ -42,18 +83,83 @@ public partial class MainWindow : Window
         ViewCreateStudio.OpenModelInInspectorRequested += path =>
         {
             LoadModelFile(path);
-            Nav_Click(NavTensors, new RoutedEventArgs());
+            SelectNav(NavTensors);
+        };
+        ViewCreateStudio.StepChanged += stepIdx =>
+        {
+            RadioButton? target = stepIdx switch
+            {
+                0 => NavCreateBlueprint,
+                1 => NavCreateCorpus,
+                2 => NavCreateTrain,
+                3 => NavCreateChat,
+                _ => null
+            };
+            if (target is not null && target.IsChecked != true)
+            {
+                _isSuppressingNav = true;
+                target.IsChecked = true;
+                _isSuppressingNav = false;
+            }
+        };
+        ViewCreateStudio.ActiveProjectChanged += (name, summary) =>
+        {
+            if (string.IsNullOrEmpty(_currentFilePath))
+            {
+                SideModelLbl.Text = name;
+                SideParamsLbl.Text = summary;
+                SideModeLbl.Text = "PROJECT";
+            }
         };
 
         ViewEcosystemHub.StatusChanged += msg => TxtStatus.Text = msg;
         ViewEcosystemHub.OpenModelInInspectorRequested += path =>
         {
             LoadModelFile(path);
-            Nav_Click(NavTensors, new RoutedEventArgs());
+            SelectNav(NavTensors);
         };
     }
 
-    private void MainWindow_Loaded(object sender, RoutedEventArgs e)
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        if (PresentationSource.FromVisual(this) is HwndSource source)
+            source.AddHook(WndProc);
+    }
+
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == WmGetMinMaxInfo)
+        {
+            ClampMaximizedBoundsToWorkArea(hwnd, lParam);
+            handled = true;
+        }
+        return IntPtr.Zero;
+    }
+
+    private void ClampMaximizedBoundsToWorkArea(IntPtr hwnd, IntPtr lParam)
+    {
+        var mmi = Marshal.PtrToStructure<MinMaxInfo>(lParam);
+        IntPtr monitor = MonitorFromWindow(hwnd, MonitorDefaultToNearest);
+        if (monitor != IntPtr.Zero)
+        {
+            var mi = new MonitorInfo { CbSize = Marshal.SizeOf<MonitorInfo>() };
+            if (GetMonitorInfo(monitor, ref mi))
+            {
+                mmi.PtMaxPosition.X = Math.Abs(mi.RcWork.Left - mi.RcMonitor.Left);
+                mmi.PtMaxPosition.Y = Math.Abs(mi.RcWork.Top - mi.RcMonitor.Top);
+                mmi.PtMaxSize.X = Math.Abs(mi.RcWork.Right - mi.RcWork.Left);
+                mmi.PtMaxSize.Y = Math.Abs(mi.RcWork.Bottom - mi.RcWork.Top);
+            }
+        }
+
+        var dpi = VisualTreeHelper.GetDpi(this);
+        if (MinWidth > 0) mmi.PtMinTrackSize.X = (int)Math.Round(MinWidth * dpi.DpiScaleX);
+        if (MinHeight > 0) mmi.PtMinTrackSize.Y = (int)Math.Round(MinHeight * dpi.DpiScaleY);
+        Marshal.StructureToPtr(mmi, lParam, fDeleteOld: true);
+    }
+
+    private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
         // Keep window cleanly inside current monitor WorkArea (e.g. 150% DPI screens)
         var work = SystemParameters.WorkArea;
@@ -65,12 +171,125 @@ public partial class MainWindow : Window
             Top = Math.Max(work.Top + 8, work.Top + (work.Height - Height) / 2);
         }
 
-        TxtStatus.Text = "Ready — Click '✨ New Model' to create & train an LLM from scratch, or '📁 Open Model' to inspect any GGUF/SafeTensors file.";
+        ViewCreateStudio.RefreshSidebarSummary();
+        TxtStatus.Text = "Ready — Design a brand-new LLM from scratch or drop any .gguf / .safetensors model anywhere.";
+        await ProbeEnvQuietAsync();
+    }
+
+    private async Task ProbeEnvQuietAsync()
+    {
+        try
+        {
+            var report = await Task.Run(() => LlmTrainingKernelEmitter.InspectEnvironmentAsync());
+            if (report.HasCuda)
+            {
+                EnvDot.Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#10B981"));
+                EnvPillTxt.Text = $"C# SIMD + CUDA ({ShortGpuName(report.CudaDeviceName)})";
+                SideEnvLbl.Text = $"Env: CUDA + C# SIMD";
+                SideEnvLbl.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#10B981"));
+            }
+            else if (report.HasTpuXla)
+            {
+                EnvDot.Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#06B6D4"));
+                EnvPillTxt.Text = "C# SIMD + Cloud TPU";
+                SideEnvLbl.Text = "Env: TPU XLA + C# SIMD";
+                SideEnvLbl.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#06B6D4"));
+            }
+            else if (report.HasTorch)
+            {
+                EnvDot.Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#06B6D4"));
+                EnvPillTxt.Text = "C# SIMD + PyTorch CPU";
+                SideEnvLbl.Text = "Env: C# SIMD + PyTorch";
+                SideEnvLbl.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#06B6D4"));
+            }
+            else
+            {
+                EnvDot.Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#10B981"));
+                EnvPillTxt.Text = "Native C# SIMD Ready";
+                SideEnvLbl.Text = "Env: Native C# SIMD (Zero Python)";
+                SideEnvLbl.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#10B981"));
+            }
+            EnvBadgeBtn.ToolTip = report.Summary;
+        }
+        catch
+        {
+            EnvDot.Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#10B981"));
+            EnvPillTxt.Text = "Native C# SIMD Ready";
+            SideEnvLbl.Text = "Env: Native C# SIMD";
+        }
+    }
+
+    private static string ShortGpuName(string gpuName)
+    {
+        if (string.IsNullOrWhiteSpace(gpuName)) return "GPU";
+        var cleaned = gpuName.Replace("NVIDIA GeForce ", "", StringComparison.OrdinalIgnoreCase)
+                             .Replace("NVIDIA ", "", StringComparison.OrdinalIgnoreCase)
+                             .Trim();
+        return cleaned.Length > 18 ? cleaned[..18].Trim() : cleaned;
+    }
+
+    private async void EnvBadgeBtn_Click(object sender, RoutedEventArgs e)
+    {
+        SelectNav(NavCreateBlueprint);
+        await ProbeEnvQuietAsync();
+        await ViewCreateStudio.RunDoctorAsync();
+    }
+
+    private void TitleBar_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton == MouseButton.Left)
+        {
+            if (e.ClickCount == 2)
+                WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+            else if (WindowState != WindowState.Maximized)
+                DragMove();
+        }
+    }
+
+    private void Window_StateChanged(object? sender, EventArgs e)
+    {
+        bool isMax = WindowState == WindowState.Maximized;
+        RootFrameBorder.CornerRadius = isMax ? new CornerRadius(0) : new CornerRadius(8);
+        RootFrameBorder.BorderThickness = isMax ? new Thickness(0) : new Thickness(1);
+        TitleBarBorder.CornerRadius = isMax ? new CornerRadius(0) : new CornerRadius(8, 8, 0, 0);
+        StatusBarBorder.CornerRadius = isMax ? new CornerRadius(0) : new CornerRadius(0, 0, 8, 8);
+        MaxBtnIcon.Visibility = isMax ? Visibility.Collapsed : Visibility.Visible;
+        RestoreBtnIcon.Visibility = isMax ? Visibility.Visible : Visibility.Collapsed;
+        MaximizeBtn.ToolTip = isMax ? "Restore Down" : "Maximize";
+    }
+
+    private void Window_Drop(object sender, DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
+        if (e.Data.GetData(DataFormats.FileDrop) is not string[] paths || paths.Length == 0) return;
+
+        var first = paths[0];
+        if (File.Exists(first))
+        {
+            var ext = Path.GetExtension(first).ToLowerInvariant();
+            if (ext is ".gguf" or ".safetensors" or ".onnx" or ".tflite")
+            {
+                LoadModelFile(first);
+                SelectNav(NavTensors);
+                return;
+            }
+            if (Path.GetFileName(first).Equals("modelstudio.project.json", StringComparison.OrdinalIgnoreCase))
+            {
+                SelectNav(NavCreateBlueprint);
+                ViewCreateStudio.OpenProjectDirectory(Path.GetDirectoryName(first)!);
+                return;
+            }
+        }
+        else if (Directory.Exists(first))
+        {
+            SelectNav(NavCreateBlueprint);
+            ViewCreateStudio.OpenProjectOrCorpusDirectory(first);
+        }
     }
 
     private void BtnNewModel_Click(object sender, RoutedEventArgs e)
     {
-        Nav_Click(NavCreateBlueprint, new RoutedEventArgs());
+        SelectNav(NavCreateBlueprint);
     }
 
     private void BtnMinimize_Click(object sender, RoutedEventArgs e)
@@ -88,10 +307,23 @@ public partial class MainWindow : Window
         Close();
     }
 
-    private void Nav_Click(object sender, RoutedEventArgs e)
+    private void SelectNav(RadioButton nav)
     {
-        if (sender is not Button btn || btn.Tag == null) return;
-        if (!int.TryParse(btn.Tag.ToString(), out var index)) return;
+        if (nav.IsChecked == true)
+            ActivateNav(nav);
+        else
+            nav.IsChecked = true;
+    }
+
+    private void NavRadio_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_isSuppressingNav || !IsLoaded || sender is not RadioButton rb) return;
+        ActivateNav(rb);
+    }
+
+    private void ActivateNav(RadioButton rb)
+    {
+        if (ViewTensors == null) return;
 
         // Hide all views
         ViewTensors.Visibility = Visibility.Collapsed;
@@ -113,85 +345,30 @@ public partial class MainWindow : Window
         ViewCreateStudio.Visibility = Visibility.Collapsed;
         ViewEcosystemHub.Visibility = Visibility.Collapsed;
 
-        // Reset nav button backgrounds
-        NavCreateBlueprint.Background = System.Windows.Media.Brushes.Transparent;
-        NavCreateCorpus.Background = System.Windows.Media.Brushes.Transparent;
-        NavCreateTrain.Background = System.Windows.Media.Brushes.Transparent;
-        NavCreateChat.Background = System.Windows.Media.Brushes.Transparent;
-        NavEcosystemHub.Background = System.Windows.Media.Brushes.Transparent;
-        NavTensors.Background = System.Windows.Media.Brushes.Transparent;
-        NavHeader.Background = System.Windows.Media.Brushes.Transparent;
-        NavLora.Background = System.Windows.Media.Brushes.Transparent;
-        NavQuant.Background = System.Windows.Media.Brushes.Transparent;
-        NavQuality.Background = System.Windows.Media.Brushes.Transparent;
-        NavOllama.Background = System.Windows.Media.Brushes.Transparent;
-        NavHf.Background = System.Windows.Media.Brushes.Transparent;
-        NavMerge.Background = System.Windows.Media.Brushes.Transparent;
-        NavToken.Background = System.Windows.Media.Brushes.Transparent;
-        NavInfer.Background = System.Windows.Media.Brushes.Transparent;
-        NavDiff.Background = System.Windows.Media.Brushes.Transparent;
-        NavVram.Background = System.Windows.Media.Brushes.Transparent;
-        NavArchGraph.Background = System.Windows.Media.Brushes.Transparent;
-        NavProfiler.Background = System.Windows.Media.Brushes.Transparent;
-        NavBrowser.Background = System.Windows.Media.Brushes.Transparent;
-        NavTranslationMatrix.Background = System.Windows.Media.Brushes.Transparent;
+        if (rb == NavCreateBlueprint) { ViewCreateStudio.Visibility = Visibility.Visible; ViewCreateStudio.SelectStep(0); }
+        else if (rb == NavCreateCorpus) { ViewCreateStudio.Visibility = Visibility.Visible; ViewCreateStudio.SelectStep(1); }
+        else if (rb == NavCreateTrain) { ViewCreateStudio.Visibility = Visibility.Visible; ViewCreateStudio.SelectStep(2); }
+        else if (rb == NavCreateChat) { ViewCreateStudio.Visibility = Visibility.Visible; ViewCreateStudio.SelectStep(3); }
+        else if (rb == NavEcosystemHub) { ViewEcosystemHub.Visibility = Visibility.Visible; _ = ViewEcosystemHub.RefreshAsync(); }
+        else if (rb == NavTensors) ViewTensors.Visibility = Visibility.Visible;
+        else if (rb == NavHeader) ViewHeader.Visibility = Visibility.Visible;
+        else if (rb == NavLora) ViewLora.Visibility = Visibility.Visible;
+        else if (rb == NavQuant) ViewQuant.Visibility = Visibility.Visible;
+        else if (rb == NavQuality) ViewQuality.Visibility = Visibility.Visible;
+        else if (rb == NavOllama) ViewOllama.Visibility = Visibility.Visible;
+        else if (rb == NavHf) ViewHf.Visibility = Visibility.Visible;
+        else if (rb == NavMerge) ViewMerge.Visibility = Visibility.Visible;
+        else if (rb == NavToken) ViewToken.Visibility = Visibility.Visible;
+        else if (rb == NavInfer) ViewInfer.Visibility = Visibility.Visible;
+        else if (rb == NavDiff) ViewDiff.Visibility = Visibility.Visible;
+        else if (rb == NavVram) ViewVram.Visibility = Visibility.Visible;
+        else if (rb == NavArchGraph) ViewArchGraph.Visibility = Visibility.Visible;
+        else if (rb == NavProfiler) ViewProfiler.Visibility = Visibility.Visible;
+        else if (rb == NavBrowser) ViewBrowser.Visibility = Visibility.Visible;
+        else if (rb == NavTranslationMatrix) { ViewTranslationMatrix.Visibility = Visibility.Visible; RenderTranslationMatrixAndAnatomy(); }
 
-        // Reset text colors
-        var grayBrush = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#9CA3AF"));
-        NavCreateBlueprint.Foreground = grayBrush;
-        NavCreateCorpus.Foreground = grayBrush;
-        NavCreateTrain.Foreground = grayBrush;
-        NavCreateChat.Foreground = grayBrush;
-        NavEcosystemHub.Foreground = grayBrush;
-        NavTensors.Foreground = grayBrush;
-        NavHeader.Foreground = grayBrush;
-        NavLora.Foreground = grayBrush;
-        NavQuant.Foreground = grayBrush;
-        NavQuality.Foreground = grayBrush;
-        NavOllama.Foreground = grayBrush;
-        NavHf.Foreground = grayBrush;
-        NavMerge.Foreground = grayBrush;
-        NavToken.Foreground = grayBrush;
-        NavInfer.Foreground = grayBrush;
-        NavDiff.Foreground = grayBrush;
-        NavVram.Foreground = grayBrush;
-        NavArchGraph.Foreground = grayBrush;
-        NavProfiler.Foreground = grayBrush;
-        NavBrowser.Foreground = grayBrush;
-        NavTranslationMatrix.Foreground = grayBrush;
-
-        // Show selected view & highlight button
-        var accentBrush = (System.Windows.Media.Brush)FindResource("BrushPrimaryAccent");
-        btn.Background = accentBrush;
-        btn.Foreground = System.Windows.Media.Brushes.White;
-
-        switch (index)
-        {
-            case 0: ViewTensors.Visibility = Visibility.Visible; break;
-            case 1: ViewHeader.Visibility = Visibility.Visible; break;
-            case 2: ViewLora.Visibility = Visibility.Visible; break;
-            case 3: ViewQuant.Visibility = Visibility.Visible; break;
-            case 4: ViewQuality.Visibility = Visibility.Visible; break;
-            case 5: ViewOllama.Visibility = Visibility.Visible; break;
-            case 6: ViewHf.Visibility = Visibility.Visible; break;
-            case 7: ViewMerge.Visibility = Visibility.Visible; break;
-            case 8: ViewToken.Visibility = Visibility.Visible; break;
-            case 9: ViewInfer.Visibility = Visibility.Visible; break;
-            case 10: ViewDiff.Visibility = Visibility.Visible; break;
-            case 11: ViewVram.Visibility = Visibility.Visible; break;
-            case 12: ViewArchGraph.Visibility = Visibility.Visible; break;
-            case 13: ViewProfiler.Visibility = Visibility.Visible; break;
-            case 14: ViewBrowser.Visibility = Visibility.Visible; break;
-            case 15: ViewTranslationMatrix.Visibility = Visibility.Visible; RenderTranslationMatrixAndAnatomy(); break;
-            case 16: ViewCreateStudio.Visibility = Visibility.Visible; ViewCreateStudio.SelectStep(0); break;
-            case 17: ViewCreateStudio.Visibility = Visibility.Visible; ViewCreateStudio.SelectStep(1); break;
-            case 18: ViewCreateStudio.Visibility = Visibility.Visible; ViewCreateStudio.SelectStep(2); break;
-            case 19: ViewCreateStudio.Visibility = Visibility.Visible; ViewCreateStudio.SelectStep(3); break;
-            case 20: ViewEcosystemHub.Visibility = Visibility.Visible; _ = ViewEcosystemHub.RefreshAsync(); break;
-        }
-
-        var navText = (btn.Content as StackPanel)?.Children.OfType<TextBlock>().FirstOrDefault()?.Text ?? "Workspace";
-        TxtStatus.Text = $"Switched view to '{navText}'";
+        var navText = rb.Content?.ToString() ?? "Workspace";
+        TxtStatus.Text = $"Active view: {navText}";
     }
 
     private void BtnOpenModel_Click(object sender, RoutedEventArgs e)
@@ -205,6 +382,7 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog() == true)
         {
             LoadModelFile(dialog.FileName);
+            SelectNav(NavTensors);
         }
     }
 
@@ -246,6 +424,12 @@ public partial class MainWindow : Window
             ulong totalParams = 0;
             foreach (var t in _allTensors) totalParams += t.TotalElements;
             TxtMetaParams.Text = $"Total Parameters: {totalParams:N0} ({totalParams / 1_000_000_000.0:F2}B)";
+
+            // Sync sidebar Active Model summary card
+            SideModelLbl.Text = modelName ?? Path.GetFileName(filePath);
+            SideModeLbl.Text = (arch ?? "GGUF").ToUpperInvariant();
+            SideParamsLbl.Text = $"{_currentHeader.TensorCount:N0} tensors • {LlmBlueprintMetrics.FormatCount((long)totalParams)} params";
+            SideParamsLbl.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#10B981"));
 
             // Populate Metadata Grid
             _metadataItems = _currentHeader.Metadata.Select(kv => new MetadataItem { Key = kv.Key, Value = kv.Value?.ToString() ?? "" }).ToList();
@@ -335,14 +519,20 @@ public partial class MainWindow : Window
     private void ApplyStudioTheme(string themeName)
     {
         var theme = ThemeEngine.GetTheme(themeName);
-        Resources["BrushMainBg"] = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(theme.BackgroundDark));
-        Resources["BrushPanelBg"] = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(theme.PanelDark));
-        Resources["BrushHeaderBg"] = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(theme.HeaderDark));
-        Resources["BrushPrimaryAccent"] = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(theme.PrimaryAccent));
-        Resources["BrushSecondaryAccent"] = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(theme.SecondaryAccent));
-        Resources["BrushBorder"] = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(theme.BorderBrush));
+        var isDefault = themeName.Equals("Forge Studio", StringComparison.OrdinalIgnoreCase) ||
+                        themeName.Equals("Cyberpunk Neon", StringComparison.OrdinalIgnoreCase);
 
-        TxtStatus.Text = $"Applied studio theme '{theme.Name}'";
+        Resources["BrushMainBg"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(theme.BackgroundDark));
+        Resources["BrushPanelBg"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(theme.PanelDark));
+        Resources["BrushHeaderBg"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(isDefault ? "#1A2130" : theme.HeaderDark));
+        Resources["BrushPrimaryAccent"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(theme.PrimaryAccent));
+        Resources["BrushSecondaryAccent"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(theme.SecondaryAccent));
+        Resources["BrushBorder"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(theme.BorderBrush));
+        Resources["BrushTitleBarBg"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(isDefault ? "#111622" : theme.PanelDark));
+        Resources["BrushSidebarBg"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(isDefault ? "#0F141E" : theme.BackgroundDark));
+        Resources["BrushStatusBg"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(isDefault ? "#10141D" : theme.PanelDark));
+
+        TxtStatus.Text = $"Applied studio theme '{(isDefault ? "Forge Studio" : theme.Name)}'";
     }
 
     private void BtnPruneLayer_Click(object sender, RoutedEventArgs e)

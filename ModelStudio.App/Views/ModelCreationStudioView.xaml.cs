@@ -19,6 +19,8 @@ public partial class ModelCreationStudioView : UserControl
 {
     public event Action<string>? StatusChanged;
     public event Action<string>? OpenModelInInspectorRequested;
+    public event Action<int>? StepChanged;
+    public event Action<string, string>? ActiveProjectChanged;
 
     private LlmProjectManifest? _manifest;
     private NativeBpeTokenizer? _tokenizer;
@@ -26,6 +28,7 @@ public partial class ModelCreationStudioView : UserControl
     private CancellationTokenSource? _trainCts;
     private readonly List<float> _lossHistory = [];
     private bool _suppressBlueprintUpdate;
+    private LlmModelPreset _selectedPreset = LlmModelPreset.Nano;
 
     public ModelCreationStudioView()
     {
@@ -46,29 +49,12 @@ public partial class ModelCreationStudioView : UserControl
         PanelStep2.Visibility = stepIndex == 1 ? Visibility.Visible : Visibility.Collapsed;
         PanelStep3.Visibility = stepIndex == 2 ? Visibility.Visible : Visibility.Collapsed;
         PanelStep4.Visibility = stepIndex == 3 ? Visibility.Visible : Visibility.Collapsed;
-
-        var activeBg = (Brush)FindResource("BrushPrimaryAccent");
-        var idleBg = (Brush)FindResource("BrushHeaderBg");
-        var idleFg = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#D1D5DB"));
-
-        Button[] tabs = [BtnStep1, BtnStep2, BtnStep3, BtnStep4];
-        for (int i = 0; i < tabs.Length; i++)
-        {
-            tabs[i].Background = i == stepIndex ? activeBg : idleBg;
-            tabs[i].Foreground = i == stepIndex ? Brushes.White : idleFg;
-        }
-    }
-
-    private void StepTab_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is Button b && int.TryParse(b.Tag?.ToString(), out var idx))
-            SelectStep(idx);
+        StepChanged?.Invoke(stepIndex);
     }
 
     private LlmBlueprintConfig BuildBlueprintFromUi()
     {
-        var presetTag = (ComboPreset.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "Nano";
-        var preset = Enum.TryParse<LlmModelPreset>(presetTag, out var p) ? p : LlmModelPreset.Custom;
+        var preset = _selectedPreset;
         var famText = (ComboFamily.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Llama";
         var family = Enum.TryParse<LlmArchitectureFamily>(famText, out var f) ? f : LlmArchitectureFamily.Llama;
 
@@ -100,12 +86,14 @@ public partial class ModelCreationStudioView : UserControl
         return cfg;
     }
 
-    private void ComboPreset_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void PresetPill_Checked(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded || _suppressBlueprintUpdate) return;
-        var tag = (ComboPreset.SelectedItem as ComboBoxItem)?.Tag?.ToString();
+        if (sender is not RadioButton rb) return;
+        var tag = rb.Tag?.ToString();
         if (!Enum.TryParse<LlmModelPreset>(tag, out var preset)) return;
 
+        _selectedPreset = preset;
         var cfg = LlmBlueprintConfig.CreatePreset(preset, EditBlueprintName.Text?.Trim());
         _suppressBlueprintUpdate = true;
         try
@@ -130,17 +118,71 @@ public partial class ModelCreationStudioView : UserControl
         UpdateBlueprintPreview();
     }
 
+    private void SelectPresetPill(LlmModelPreset preset)
+    {
+        _selectedPreset = preset;
+        RadioButton? target = preset switch
+        {
+            LlmModelPreset.Tiny => PillTiny,
+            LlmModelPreset.Nano => PillNano,
+            LlmModelPreset.Micro => PillMicro,
+            LlmModelPreset.Small => PillSmall,
+            LlmModelPreset.Medium => PillMedium,
+            LlmModelPreset.Standard1B => Pill1B,
+            LlmModelPreset.Standard3B => Pill3B,
+            LlmModelPreset.Standard7B => Pill7B,
+            _ => null
+        };
+        if (target is not null) target.IsChecked = true;
+    }
+
     private void BlueprintField_Changed(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded || _suppressBlueprintUpdate) return;
         UpdateBlueprintPreview();
     }
 
+    public void RefreshSidebarSummary() => UpdateBlueprintPreview();
+
     private void UpdateBlueprintPreview()
     {
         if (TxtBlueprintSummary is null) return;
         var cfg = BuildBlueprintFromUi();
+        var metrics = LlmBlueprintCalculator.Calculate(cfg);
         TxtBlueprintSummary.Text = LlmBlueprintCalculator.FormatReport(cfg);
+        ActiveProjectChanged?.Invoke(cfg.ModelName, $"{metrics.TotalParamsFormatted} params ({cfg.Preset})");
+    }
+
+    public void OpenProjectDirectory(string projectDir)
+    {
+        var manifestPath = System.IO.Path.Combine(projectDir, "modelstudio.project.json");
+        if (!File.Exists(manifestPath)) return;
+        try
+        {
+            _manifest = LlmProjectManifest.Load(manifestPath);
+            LoadManifestIntoUi(_manifest);
+            TxtInitLog.AppendText($"[Loaded] Project '{_manifest.Blueprint.ModelName}' from {_manifest.ProjectDirectory}\n");
+            StatusChanged?.Invoke($"Loaded ModelStudio project '{_manifest.Blueprint.ModelName}'");
+        }
+        catch (Exception ex)
+        {
+            StatusChanged?.Invoke($"Failed to open project: {ex.Message}");
+        }
+    }
+
+    public void OpenProjectOrCorpusDirectory(string dir)
+    {
+        if (File.Exists(System.IO.Path.Combine(dir, "modelstudio.project.json")))
+        {
+            OpenProjectDirectory(dir);
+            return;
+        }
+
+        // Otherwise treat dropped directory as a training corpus folder and jump to Step 2
+        EditCorpusPath.Text = dir;
+        SelectStep(1);
+        TxtCorpusLog.AppendText($"[Dropped] Corpus folder selected: {dir}\n");
+        StatusChanged?.Invoke($"Selected corpus folder: {dir}");
     }
 
     private void BtnBrowseProject_Click(object sender, RoutedEventArgs e)
@@ -189,6 +231,7 @@ public partial class ModelCreationStudioView : UserControl
             ChkTieEmbeddings.IsChecked = m.Blueprint.TieWordEmbeddings;
             EditCorpusPath.Text = m.CorpusDirectory;
             EditTargetVocab.Text = m.Blueprint.VocabSize.ToString();
+            SelectPresetPill(m.Blueprint.Preset);
         }
         finally
         {
@@ -293,6 +336,11 @@ public partial class ModelCreationStudioView : UserControl
     }
 
     private async void BtnRunDoctor_Click(object sender, RoutedEventArgs e)
+    {
+        await RunDoctorAsync();
+    }
+
+    public async Task RunDoctorAsync()
     {
         BtnRunDoctor.IsEnabled = false;
         TxtInitLog.AppendText("\n--- Running Environment Doctor ---\n");

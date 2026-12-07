@@ -1,89 +1,59 @@
 <UserControl x:Class="ModelStudio.App.Views.ModelCreationStudioView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             Foreground="#FFFFFF">
+             Foreground="#F8FAFC">
     <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
-
-        <!-- STEP HEADER BAR -->
-        <Border Grid.Row="0" Background="{DynamicResource BrushPanelBg}" CornerRadius="8" Padding="10,8" Margin="0,0,0,8" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-
-                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button x:Name="BtnStep1" Content="1. Blueprint &amp; Init" Click="StepTab_Click" Tag="0" Padding="12,6" Margin="0,0,6,0" Background="{DynamicResource BrushPrimaryAccent}" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand"/>
-                    <Button x:Name="BtnStep2" Content="2. Corpus &amp; BPE" Click="StepTab_Click" Tag="1" Padding="12,6" Margin="0,0,6,0" Background="{DynamicResource BrushHeaderBg}" Foreground="#D1D5DB" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand"/>
-                    <Button x:Name="BtnStep3" Content="3. Train &amp; Export" Click="StepTab_Click" Tag="2" Padding="12,6" Margin="0,0,6,0" Background="{DynamicResource BrushHeaderBg}" Foreground="#D1D5DB" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand"/>
-                    <Button x:Name="BtnStep4" Content="4. Native C# Chat" Click="StepTab_Click" Tag="3" Padding="12,6" Background="{DynamicResource BrushHeaderBg}" Foreground="#D1D5DB" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand"/>
-                </StackPanel>
-
-                <TextBlock Grid.Column="2" x:Name="TxtActiveProjectBadge" Text="No project created yet" FontSize="11.5" Foreground="#10B981" VerticalAlignment="Center" Margin="10,0,0,0"/>
-            </Grid>
-        </Border>
-
-        <!-- STEP 1: NEW MODEL & BLUEPRINT -->
-        <Grid Grid.Row="1" x:Name="PanelStep1" Visibility="Visible">
+        <!-- ==================== STEP 1: NEW MODEL & BLUEPRINT ==================== -->
+        <Grid x:Name="PanelStep1" Visibility="Visible">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="1.25*"/>
+                <ColumnDefinition Width="10"/>
                 <ColumnDefinition Width="1*"/>
             </Grid.ColumnDefinitions>
 
             <!-- Left: Architecture Configuration -->
-            <Border Grid.Column="0" Background="{DynamicResource BrushPanelBg}" CornerRadius="8" Padding="14" Margin="0,0,6,0" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
+            <Border Grid.Column="0" Background="{DynamicResource BrushPanelBg}" CornerRadius="8" Padding="14" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
-                        <TextBlock Text="🧬 Create New Text / LLM Model From Scratch" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource BrushPrimaryAccent}" Margin="0,0,0,4"/>
-                        <TextBlock Text="Design a real Llama/Gemma/Qwen-compatible transformer, compute exact VRAM &amp; FLOPs, initialize scratch weights natively in C#, and emit a clean GPU/TPU training kernel."
-                                   FontSize="11.5" Foreground="#9CA3AF" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="STEP 1 — DESIGN YOUR BRAND-NEW LLM FROM SCRATCH" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource BrushSecondaryAccent}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            <Border Grid.Column="1" Background="#132620" BorderBrush="#10B981" BorderThickness="1" CornerRadius="10" Padding="9,2" VerticalAlignment="Center" Margin="8,0,0,0">
+                                <TextBlock x:Name="TxtActiveProjectBadge" Text="No project created yet" FontSize="10.5" Foreground="#34D399" FontWeight="SemiBold"/>
+                            </Border>
+                        </Grid>
 
-                        <!-- Project Directory -->
-                        <TextBlock Text="Project Folder" FontSize="11.5" Foreground="#9CA3AF" Margin="0,0,0,4"/>
+                        <!-- Row 1: Full-width Project Directory -->
+                        <TextBlock Text="Model Project Directory" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,3"/>
                         <Grid Margin="0,0,0,10">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <TextBox Grid.Column="0" x:Name="EditProjectDir" Padding="7,6" Background="{DynamicResource BrushMainBg}" Foreground="White" BorderBrush="{DynamicResource BrushBorder}"/>
-                            <Button Grid.Column="1" Content="Browse..." Click="BtnBrowseProject_Click" Margin="6,0,0,0" Padding="10,6" Background="{DynamicResource BrushHeaderBg}" Foreground="White" BorderThickness="0" Cursor="Hand"/>
-                            <Button Grid.Column="2" Content="Open Project" Click="BtnOpenProject_Click" Margin="6,0,0,0" Padding="10,6" Background="{DynamicResource BrushHeaderBg}" Foreground="#06B6D4" BorderThickness="0" Cursor="Hand"/>
+                            <TextBox Grid.Column="0" x:Name="EditProjectDir" Tag="Select folder where project, shards &amp; weights will live..."/>
+                            <Button Grid.Column="1" Content="Browse..." Style="{StaticResource SecondaryBtn}" Padding="11,6" Margin="6,0,0,0" Click="BtnBrowseProject_Click"/>
+                            <Button Grid.Column="2" Content="Open Existing..." Style="{StaticResource SecondaryBtn}" Padding="11,6" Margin="6,0,0,0" Click="BtnOpenProject_Click"/>
                         </Grid>
 
-                        <!-- Name, Preset, Family -->
+                        <!-- Row 2: Model Name, Architecture Family & Initial Export -->
                         <Grid Margin="0,0,0,10">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="1.2*"/>
+                                <ColumnDefinition Width="1.3*"/>
                                 <ColumnDefinition Width="8"/>
                                 <ColumnDefinition Width="1*"/>
                                 <ColumnDefinition Width="8"/>
-                                <ColumnDefinition Width="1*"/>
+                                <ColumnDefinition Width="0.85*"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="Model Name" FontSize="11" Foreground="#9CA3AF" Margin="0,0,0,3"/>
-                                <TextBox x:Name="EditBlueprintName" Text="my-sovereign-llm" Padding="7,6" Background="{DynamicResource BrushMainBg}" Foreground="White" BorderBrush="{DynamicResource BrushBorder}" TextChanged="BlueprintField_Changed"/>
+                                <TextBlock Text="New Model Name" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,3"/>
+                                <TextBox x:Name="EditBlueprintName" Text="my-sovereign-llm" Tag="e.g. sovereign-llama-v1" TextChanged="BlueprintField_Changed"/>
                             </StackPanel>
                             <StackPanel Grid.Column="2">
-                                <TextBlock Text="Size Preset" FontSize="11" Foreground="#9CA3AF" Margin="0,0,0,3"/>
-                                <ComboBox x:Name="ComboPreset" SelectionChanged="ComboPreset_SelectionChanged">
-                                    <ComboBoxItem Content="Tiny (~1M, Instant CPU)" Tag="Tiny"/>
-                                    <ComboBoxItem Content="Nano (~12M, Fast Starter)" Tag="Nano" IsSelected="True"/>
-                                    <ComboBoxItem Content="Micro (~48M)" Tag="Micro"/>
-                                    <ComboBoxItem Content="Small (~160M)" Tag="Small"/>
-                                    <ComboBoxItem Content="Medium (~500M)" Tag="Medium"/>
-                                    <ComboBoxItem Content="1B (~1.1B)" Tag="Standard1B"/>
-                                    <ComboBoxItem Content="3B (~3.2B)" Tag="Standard3B"/>
-                                    <ComboBoxItem Content="7B (~7.2B)" Tag="Standard7B"/>
-                                </ComboBox>
-                            </StackPanel>
-                            <StackPanel Grid.Column="4">
-                                <TextBlock Text="Family" FontSize="11" Foreground="#9CA3AF" Margin="0,0,0,3"/>
+                                <TextBlock Text="Architecture Family" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,3"/>
                                 <ComboBox x:Name="ComboFamily" SelectionChanged="BlueprintField_Changed">
                                     <ComboBoxItem Content="Llama" IsSelected="True"/>
                                     <ComboBoxItem Content="Gemma"/>
@@ -92,53 +62,9 @@
                                     <ComboBoxItem Content="CleanRoom"/>
                                 </ComboBox>
                             </StackPanel>
-                        </Grid>
-
-                        <!-- Hyperparameter Grid -->
-                        <UniformGrid Columns="3" Margin="0,0,0,10">
-                            <StackPanel Margin="0,0,6,8">
-                                <TextBlock Text="Vocab Size" FontSize="11" Foreground="#9CA3AF" Margin="0,0,0,2"/>
-                                <TextBox x:Name="EditVocabSize" Text="4096" Padding="6,5" Background="{DynamicResource BrushMainBg}" Foreground="White" BorderBrush="{DynamicResource BrushBorder}" TextChanged="BlueprintField_Changed"/>
-                            </StackPanel>
-                            <StackPanel Margin="3,0,3,8">
-                                <TextBlock Text="Hidden Dim" FontSize="11" Foreground="#9CA3AF" Margin="0,0,0,2"/>
-                                <TextBox x:Name="EditHiddenSize" Text="256" Padding="6,5" Background="{DynamicResource BrushMainBg}" Foreground="White" BorderBrush="{DynamicResource BrushBorder}" TextChanged="BlueprintField_Changed"/>
-                            </StackPanel>
-                            <StackPanel Margin="6,0,0,8">
-                                <TextBlock Text="FFN Intermediate" FontSize="11" Foreground="#9CA3AF" Margin="0,0,0,2"/>
-                                <TextBox x:Name="EditInterSize" Text="704" Padding="6,5" Background="{DynamicResource BrushMainBg}" Foreground="White" BorderBrush="{DynamicResource BrushBorder}" TextChanged="BlueprintField_Changed"/>
-                            </StackPanel>
-                            <StackPanel Margin="0,0,6,0">
-                                <TextBlock Text="Layers" FontSize="11" Foreground="#9CA3AF" Margin="0,0,0,2"/>
-                                <TextBox x:Name="EditNumLayers" Text="6" Padding="6,5" Background="{DynamicResource BrushMainBg}" Foreground="White" BorderBrush="{DynamicResource BrushBorder}" TextChanged="BlueprintField_Changed"/>
-                            </StackPanel>
-                            <StackPanel Margin="3,0,3,0">
-                                <TextBlock Text="Attn Heads / KV Heads" FontSize="11" Foreground="#9CA3AF" Margin="0,0,0,2"/>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="6"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBox Grid.Column="0" x:Name="EditAttnHeads" Text="8" Padding="6,5" Background="{DynamicResource BrushMainBg}" Foreground="White" BorderBrush="{DynamicResource BrushBorder}" TextChanged="BlueprintField_Changed"/>
-                                    <TextBox Grid.Column="2" x:Name="EditKvHeads" Text="4" Padding="6,5" Background="{DynamicResource BrushMainBg}" Foreground="White" BorderBrush="{DynamicResource BrushBorder}" TextChanged="BlueprintField_Changed"/>
-                                </Grid>
-                            </StackPanel>
-                            <StackPanel Margin="6,0,0,0">
-                                <TextBlock Text="Context Length" FontSize="11" Foreground="#9CA3AF" Margin="0,0,0,2"/>
-                                <TextBox x:Name="EditContextLen" Text="1024" Padding="6,5" Background="{DynamicResource BrushMainBg}" Foreground="White" BorderBrush="{DynamicResource BrushBorder}" TextChanged="BlueprintField_Changed"/>
-                            </StackPanel>
-                        </UniformGrid>
-
-                        <Grid Margin="0,0,0,12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <CheckBox x:Name="ChkTieEmbeddings" Content="Tie Input/Output Embeddings (saves params on small/medium LLMs)" IsChecked="True" Foreground="#D1D5DB" VerticalAlignment="Center" Checked="BlueprintField_Changed" Unchecked="BlueprintField_Changed"/>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="Export:" Foreground="#9CA3AF" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                <ComboBox x:Name="ComboInitPrecision" Width="96">
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="Initial Export" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,3"/>
+                                <ComboBox x:Name="ComboInitPrecision">
                                     <ComboBoxItem Content="Q8_0" IsSelected="True"/>
                                     <ComboBoxItem Content="F16"/>
                                     <ComboBoxItem Content="F32"/>
@@ -146,49 +72,106 @@
                             </StackPanel>
                         </Grid>
 
-                        <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
-                            <Button x:Name="BtnCreateProject" Content="✨ Create Project &amp; Initialize Scratch Model" Click="BtnCreateProject_Click" Padding="14,10" Background="#10B981" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand" Margin="0,0,8,0"/>
-                            <Button x:Name="BtnRunDoctor" Content="🩺 Environment Doctor" Click="BtnRunDoctor_Click" Padding="12,10" Background="{DynamicResource BrushHeaderBg}" Foreground="#06B6D4" FontWeight="Bold" BorderThickness="0" Cursor="Hand"/>
-                        </StackPanel>
+                        <!-- Row 3: Visual Size Preset Pills (Matches Diffusion Forge) -->
+                        <TextBlock Text="Model Size Preset" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,5"/>
+                        <WrapPanel Margin="0,0,0,8">
+                            <RadioButton x:Name="PillTiny" GroupName="SizePreset" Tag="Tiny" Content="Tiny (131K • CPU)" Style="{StaticResource PresetPillRadio}" Checked="PresetPill_Checked"/>
+                            <RadioButton x:Name="PillNano" GroupName="SizePreset" Tag="Nano" Content="Nano (5.5M)" Style="{StaticResource PresetPillRadio}" IsChecked="True" Checked="PresetPill_Checked"/>
+                            <RadioButton x:Name="PillMicro" GroupName="SizePreset" Tag="Micro" Content="Micro (34M)" Style="{StaticResource PresetPillRadio}" Checked="PresetPill_Checked"/>
+                            <RadioButton x:Name="PillSmall" GroupName="SizePreset" Tag="Small" Content="Small (101M)" Style="{StaticResource PresetPillRadio}" Checked="PresetPill_Checked"/>
+                            <RadioButton x:Name="PillMedium" GroupName="SizePreset" Tag="Medium" Content="Medium (320M)" Style="{StaticResource PresetPillRadio}" Checked="PresetPill_Checked"/>
+                            <RadioButton x:Name="Pill1B" GroupName="SizePreset" Tag="Standard1B" Content="1B" Style="{StaticResource PresetPillRadio}" Checked="PresetPill_Checked"/>
+                            <RadioButton x:Name="Pill3B" GroupName="SizePreset" Tag="Standard3B" Content="3B" Style="{StaticResource PresetPillRadio}" Checked="PresetPill_Checked"/>
+                            <RadioButton x:Name="Pill7B" GroupName="SizePreset" Tag="Standard7B" Content="7B" Style="{StaticResource PresetPillRadio}" Checked="PresetPill_Checked"/>
+                        </WrapPanel>
+
+                        <!-- Row 4: Hyperparameter Grid -->
+                        <Border Background="{DynamicResource BrushInputBg}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,0,0,10">
+                            <UniformGrid Columns="3">
+                                <StackPanel Margin="0,0,6,8">
+                                    <TextBlock Text="Vocab Size" FontSize="10.5" Foreground="#94A3B8" Margin="0,0,0,2"/>
+                                    <TextBox x:Name="EditVocabSize" Text="4096" TextChanged="BlueprintField_Changed"/>
+                                </StackPanel>
+                                <StackPanel Margin="3,0,3,8">
+                                    <TextBlock Text="Hidden Dim (d_model)" FontSize="10.5" Foreground="#94A3B8" Margin="0,0,0,2"/>
+                                    <TextBox x:Name="EditHiddenSize" Text="256" TextChanged="BlueprintField_Changed"/>
+                                </StackPanel>
+                                <StackPanel Margin="6,0,0,8">
+                                    <TextBlock Text="FFN Intermediate (SwiGLU)" FontSize="10.5" Foreground="#94A3B8" Margin="0,0,0,2"/>
+                                    <TextBox x:Name="EditInterSize" Text="704" TextChanged="BlueprintField_Changed"/>
+                                </StackPanel>
+                                <StackPanel Margin="0,0,6,0">
+                                    <TextBlock Text="Transformer Layers" FontSize="10.5" Foreground="#94A3B8" Margin="0,0,0,2"/>
+                                    <TextBox x:Name="EditNumLayers" Text="6" TextChanged="BlueprintField_Changed"/>
+                                </StackPanel>
+                                <StackPanel Margin="3,0,3,0">
+                                    <TextBlock Text="Query / KV Heads (GQA)" FontSize="10.5" Foreground="#94A3B8" Margin="0,0,0,2"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="6"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox Grid.Column="0" x:Name="EditAttnHeads" Text="8" TextChanged="BlueprintField_Changed"/>
+                                        <TextBox Grid.Column="2" x:Name="EditKvHeads" Text="4" TextChanged="BlueprintField_Changed"/>
+                                    </Grid>
+                                </StackPanel>
+                                <StackPanel Margin="6,0,0,0">
+                                    <TextBlock Text="Context Length" FontSize="10.5" Foreground="#94A3B8" Margin="0,0,0,2"/>
+                                    <TextBox x:Name="EditContextLen" Text="1024" TextChanged="BlueprintField_Changed"/>
+                                </StackPanel>
+                            </UniformGrid>
+                        </Border>
+
+                        <CheckBox x:Name="ChkTieEmbeddings" Content="Tie Input/Output Token Embeddings (reduces parameter count on small &amp; medium LLMs)" IsChecked="True" Margin="0,0,0,12" Checked="BlueprintField_Changed" Unchecked="BlueprintField_Changed"/>
+
+                        <WrapPanel>
+                            <Button x:Name="BtnCreateProject" Content="Create Project &amp; Initialize Scratch Model" Style="{StaticResource PrimaryBtn}" Padding="16,9" Margin="0,0,8,4" Click="BtnCreateProject_Click"/>
+                            <Button x:Name="BtnRunDoctor" Content="Run Environment Doctor" Style="{StaticResource CyanBtn}" Padding="13,9" Margin="0,0,0,4" Click="BtnRunDoctor_Click"/>
+                        </WrapPanel>
                     </StackPanel>
                 </ScrollViewer>
             </Border>
 
-            <!-- Right: Live Blueprint Math & Environment Doctor -->
-            <Grid Grid.Column="1" Margin="6,0,0,0">
+            <GridSplitter Grid.Column="1" Style="{StaticResource DarkSplitter}"/>
+
+            <!-- Right: Live Blueprint Math & Creation Log -->
+            <Grid Grid.Column="2">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
-                <Border Grid.Row="0" Background="{DynamicResource BrushPanelBg}" CornerRadius="8" Padding="14" Margin="0,0,0,8" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
+                <Border Grid.Row="0" Background="{DynamicResource BrushPanelBg}" CornerRadius="8" Padding="12" Margin="0,0,0,10" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
                     <StackPanel>
-                        <TextBlock Text="📊 Live Architecture Blueprint &amp; Compute Budget" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource BrushSecondaryAccent}" Margin="0,0,0,8"/>
-                        <TextBox x:Name="TxtBlueprintSummary" IsReadOnly="True" TextWrapping="Wrap" Height="175" Background="{DynamicResource BrushMainBg}" Foreground="#E5E7EB" FontFamily="Consolas" FontSize="11.5" Padding="10" BorderBrush="{DynamicResource BrushBorder}" VerticalScrollBarVisibility="Auto"/>
+                        <TextBlock Text="LIVE ARCHITECTURE BLUEPRINT &amp; COMPUTE BUDGET" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource BrushSecondaryAccent}" Margin="0,0,0,8"/>
+                        <TextBox x:Name="TxtBlueprintSummary" IsReadOnly="True" TextWrapping="Wrap" Height="215" Background="#0F131C" Foreground="#E2E8F0" FontFamily="Consolas" FontSize="11.5" Padding="10" VerticalScrollBarVisibility="Auto"/>
                     </StackPanel>
                 </Border>
 
-                <Border Grid.Row="1" Background="{DynamicResource BrushPanelBg}" CornerRadius="8" Padding="14" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
+                <Border Grid.Row="1" Background="{DynamicResource BrushPanelBg}" CornerRadius="8" Padding="12" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
-                        <TextBlock Grid.Row="0" Text="🩺 Creation Log &amp; Hardware Readiness" FontSize="13.5" FontWeight="Bold" Foreground="#10B981" Margin="0,0,0,6"/>
-                        <TextBox Grid.Row="1" x:Name="TxtInitLog" IsReadOnly="True" TextWrapping="Wrap" Background="{DynamicResource BrushMainBg}" Foreground="#10B981" FontFamily="Consolas" FontSize="11.5" Padding="10" BorderBrush="{DynamicResource BrushBorder}" VerticalScrollBarVisibility="Auto"/>
+                        <TextBlock Grid.Row="0" Text="CREATION LOG &amp; HARDWARE READINESS" FontSize="10.5" FontWeight="Bold" Foreground="#10B981" Margin="0,0,0,8"/>
+                        <TextBox Grid.Row="1" x:Name="TxtInitLog" IsReadOnly="True" TextWrapping="Wrap" Background="#0F131C" Foreground="#34D399" FontFamily="Consolas" FontSize="11.5" Padding="10" VerticalScrollBarVisibility="Auto"
+                                 Text="Ready — pick a size preset, verify VRAM &amp; FLOPs above, then click 'Create Project &amp; Initialize Scratch Model'."/>
                     </Grid>
                 </Border>
             </Grid>
         </Grid>
 
-        <!-- STEP 2: CORPUS & NATIVE BPE TOKENIZER -->
-        <Grid Grid.Row="1" x:Name="PanelStep2" Visibility="Collapsed">
+        <!-- ==================== STEP 2: CORPUS & NATIVE BPE TOKENIZER ==================== -->
+        <Grid x:Name="PanelStep2" Visibility="Collapsed">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="1.15*"/>
+                <ColumnDefinition Width="10"/>
                 <ColumnDefinition Width="1*"/>
             </Grid.ColumnDefinitions>
 
-            <Border Grid.Column="0" Background="{DynamicResource BrushPanelBg}" CornerRadius="8" Padding="14" Margin="0,0,6,0" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
+            <Border Grid.Column="0" Background="{DynamicResource BrushPanelBg}" CornerRadius="8" Padding="14" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -196,50 +179,53 @@
                     </Grid.RowDefinitions>
 
                     <StackPanel Grid.Row="0">
-                        <TextBlock Text="📚 Text Corpus Foundry &amp; Native Byte-Level BPE" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource BrushSecondaryAccent}" Margin="0,0,0,4"/>
-                        <TextBlock Text="Train a lossless UTF-8 Byte-Level BPE tokenizer directly in pure C# (zero Python) and pack .txt, .md, .jsonl (ChatML/Alpaca/OpenAI), and source code into deduplicated uint32 .bin shards."
-                                   FontSize="11.5" Foreground="#9CA3AF" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                        <TextBlock Text="STEP 2 — TEXT CORPUS FOUNDRY &amp; NATIVE BYTE-LEVEL BPE" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource BrushSecondaryAccent}" Margin="0,0,0,4"/>
+                        <TextBlock Text="Train a 100% lossless UTF-8 Byte-Level BPE tokenizer natively in pure C# (zero Python) and pack .txt, .md, .jsonl (ChatML / Alpaca / OpenAI), and source code into deduplicated uint32 .bin shards."
+                                   FontSize="11.5" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,0,0,12"/>
 
-                        <TextBlock Text="Training Corpus Folder or File (.txt, .md, .jsonl, .json, code)" FontSize="11.5" Foreground="#9CA3AF" Margin="0,0,0,4"/>
+                        <TextBlock Text="Training Corpus Folder or File (.txt, .md, .jsonl, .json, code)" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,4"/>
                         <Grid Margin="0,0,0,10">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <TextBox Grid.Column="0" x:Name="EditCorpusPath" Padding="7,6" Background="{DynamicResource BrushMainBg}" Foreground="White" BorderBrush="{DynamicResource BrushBorder}"/>
-                            <Button Grid.Column="1" Content="Folder..." Click="BtnBrowseCorpusFolder_Click" Margin="6,0,0,0" Padding="10,6" Background="{DynamicResource BrushHeaderBg}" Foreground="White" BorderThickness="0" Cursor="Hand"/>
-                            <Button Grid.Column="2" Content="File..." Click="BtnBrowseCorpusFile_Click" Margin="6,0,0,0" Padding="10,6" Background="{DynamicResource BrushHeaderBg}" Foreground="White" BorderThickness="0" Cursor="Hand"/>
+                            <TextBox Grid.Column="0" x:Name="EditCorpusPath" Tag="Drop or browse a folder of .txt / .md / .jsonl files..."/>
+                            <Button Grid.Column="1" Content="Folder..." Style="{StaticResource SecondaryBtn}" Padding="11,6" Margin="6,0,0,0" Click="BtnBrowseCorpusFolder_Click"/>
+                            <Button Grid.Column="2" Content="File..." Style="{StaticResource SecondaryBtn}" Padding="11,6" Margin="6,0,0,0" Click="BtnBrowseCorpusFile_Click"/>
                         </Grid>
 
-                        <Grid Margin="0,0,0,10">
+                        <Grid Margin="0,0,0,12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="10"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="Target BPE Vocab Size" FontSize="11" Foreground="#9CA3AF" Margin="0,0,0,2"/>
-                                <TextBox x:Name="EditTargetVocab" Text="4096" Padding="7,5" Background="{DynamicResource BrushMainBg}" Foreground="White" BorderBrush="{DynamicResource BrushBorder}"/>
+                                <TextBlock Text="Target BPE Vocab Size" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,3"/>
+                                <TextBox x:Name="EditTargetVocab" Text="4096" Tag="4096"/>
                             </StackPanel>
                             <StackPanel Grid.Column="2">
-                                <TextBlock Text="Validation Split (%)" FontSize="11" Foreground="#9CA3AF" Margin="0,0,0,2"/>
-                                <TextBox x:Name="EditValSplit" Text="5" Padding="7,5" Background="{DynamicResource BrushMainBg}" Foreground="White" BorderBrush="{DynamicResource BrushBorder}"/>
+                                <TextBlock Text="Validation Split (%)" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,3"/>
+                                <TextBox x:Name="EditValSplit" Text="5" Tag="5"/>
                             </StackPanel>
                         </Grid>
 
-                        <WrapPanel Margin="0,0,0,10">
-                            <Button x:Name="BtnTrainBpeAndShard" Content="⚡ Train Native BPE &amp; Build .bin Shards" Click="BtnTrainBpeAndShard_Click" Padding="14,9" Background="{DynamicResource BrushPrimaryAccent}" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand" Margin="0,0,8,4"/>
-                            <Button x:Name="BtnCreateStarterCorpus" Content="📝 Generate Starter Sample Corpus" Click="BtnCreateStarterCorpus_Click" Padding="11,9" Background="{DynamicResource BrushHeaderBg}" Foreground="#10B981" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand" Margin="0,0,0,4"/>
+                        <WrapPanel Margin="0,0,0,12">
+                            <Button x:Name="BtnTrainBpeAndShard" Content="Train Native BPE &amp; Build .bin Shards" Style="{StaticResource PrimaryBtn}" Padding="14,8" Margin="0,0,8,4" Click="BtnTrainBpeAndShard_Click"/>
+                            <Button x:Name="BtnCreateStarterCorpus" Content="Generate Starter Sample Corpus" Style="{StaticResource EmeraldBtn}" Padding="12,8" Margin="0,0,0,4" Click="BtnCreateStarterCorpus_Click"/>
                         </WrapPanel>
                     </StackPanel>
 
-                    <TextBox Grid.Row="1" x:Name="TxtCorpusLog" IsReadOnly="True" TextWrapping="Wrap" Background="{DynamicResource BrushMainBg}" Foreground="#06B6D4" FontFamily="Consolas" FontSize="11.5" Padding="10" BorderBrush="{DynamicResource BrushBorder}" VerticalScrollBarVisibility="Auto"/>
+                    <TextBox Grid.Row="1" x:Name="TxtCorpusLog" IsReadOnly="True" TextWrapping="Wrap" Background="#0F131C" Foreground="#22D3EE" FontFamily="Consolas" FontSize="11.5" Padding="10" VerticalScrollBarVisibility="Auto"
+                             Text="Ready — select a corpus folder or click 'Generate Starter Sample Corpus' for an instant smoke test."/>
                 </Grid>
             </Border>
 
+            <GridSplitter Grid.Column="1" Style="{StaticResource DarkSplitter}"/>
+
             <!-- Right: Live BPE Round-Trip Inspector -->
-            <Border Grid.Column="1" Background="{DynamicResource BrushPanelBg}" CornerRadius="8" Padding="14" Margin="6,0,0,0" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
+            <Border Grid.Column="2" Background="{DynamicResource BrushPanelBg}" CornerRadius="8" Padding="14" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -248,13 +234,11 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
 
-                    <TextBlock Grid.Row="0" Text="🧪 Live Native BPE Tokenizer Tester" FontSize="15" FontWeight="Bold" Foreground="#EC4899" Margin="0,0,0,6"/>
-                    <TextBox Grid.Row="1" x:Name="EditBpeTestText" Text="&lt;|im_start|&gt;user&#x0a;Hello ModelStudio! Build a sovereign LLM.&lt;|im_end|&gt;" AcceptsReturn="True" Height="64" Padding="8" Background="{DynamicResource BrushMainBg}" Foreground="White" BorderBrush="{DynamicResource BrushBorder}" TextChanged="EditBpeTestText_TextChanged" Margin="0,0,0,6"/>
-                    <TextBlock Grid.Row="2" x:Name="TxtBpeStats" Text="Tokens: 0  •  Round-trip lossless: Pending" FontSize="11.5" Foreground="#10B981" Margin="0,0,0,6"/>
+                    <TextBlock Grid.Row="0" Text="LIVE NATIVE BPE TOKENIZER TESTER" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource BrushPrimaryAccent}" Margin="0,0,0,8"/>
+                    <TextBox Grid.Row="1" x:Name="EditBpeTestText" Text="&lt;|im_start|&gt;user&#x0a;Hello ModelStudio! Build a sovereign LLM.&lt;|im_end|&gt;" AcceptsReturn="True" Height="68" TextChanged="EditBpeTestText_TextChanged" Margin="0,0,0,8"/>
+                    <TextBlock Grid.Row="2" x:Name="TxtBpeStats" Text="Tokens: 0  •  Round-trip lossless: Pending" FontSize="11.5" Foreground="#10B981" FontWeight="SemiBold" Margin="0,0,0,8"/>
 
-                    <DataGrid Grid.Row="3" x:Name="GridBpeTokens" AutoGenerateColumns="False" IsReadOnly="True"
-                              Background="{DynamicResource BrushMainBg}" Foreground="White" RowBackground="{DynamicResource BrushMainBg}"
-                              AlternatingRowBackground="{DynamicResource BrushPanelBg}" BorderBrush="{DynamicResource BrushBorder}">
+                    <DataGrid Grid.Row="3" x:Name="GridBpeTokens">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="75"/>
                             <DataGridTextColumn Header="Decoded Token" Binding="{Binding Token}" Width="180"/>
@@ -265,162 +249,169 @@
             </Border>
         </Grid>
 
-        <!-- STEP 3: TRAIN & EXPORT STUDIO -->
-        <Grid Grid.Row="1" x:Name="PanelStep3" Visibility="Collapsed">
+        <!-- ==================== STEP 3: TRAIN & EXPORT STUDIO ==================== -->
+        <Grid x:Name="PanelStep3" Visibility="Collapsed">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="340"/>
+                <ColumnDefinition Width="336"/>
+                <ColumnDefinition Width="10"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
             <!-- Left: Training Controls -->
-            <Border Grid.Column="0" Background="{DynamicResource BrushPanelBg}" CornerRadius="8" Padding="14" Margin="0,0,6,0" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
+            <Border Grid.Column="0" Background="{DynamicResource BrushPanelBg}" CornerRadius="8" Padding="14" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
-                        <TextBlock Text="🔥 Train &amp; Fine-Tune Studio" FontSize="16" FontWeight="Bold" Foreground="#F59E0B" Margin="0,0,0,10"/>
+                        <TextBlock Text="STEP 3 — TRAIN &amp; FINE-TUNE STUDIO" FontSize="11" FontWeight="Bold" Foreground="#F59E0B" Margin="0,0,0,10"/>
 
-                        <TextBlock Text="Training Backend Engine" FontSize="11" Foreground="#9CA3AF" Margin="0,0,0,3"/>
+                        <TextBlock Text="Training Backend Engine" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,3"/>
                         <ComboBox x:Name="ComboTrainEngine" Margin="0,0,0,10">
                             <ComboBoxItem Content="Native C# SIMD CPU Trainer (Zero Python)" Tag="cpu" IsSelected="True"/>
                             <ComboBoxItem Content="GPU / Cloud TPU Python Kernel (CUDA/MPS/XLA)" Tag="gpu"/>
                         </ComboBox>
 
-                        <TextBlock Text="Training Mode" FontSize="11" Foreground="#9CA3AF" Margin="0,0,0,3"/>
+                        <TextBlock Text="Training Mode" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,3"/>
                         <ComboBox x:Name="ComboTrainMode" Margin="0,0,0,10">
                             <ComboBoxItem Content="Pretrain From Scratch" Tag="PretrainFromScratch" IsSelected="True"/>
                             <ComboBoxItem Content="Supervised Fine-Tune (SFT)" Tag="SupervisedFineTune"/>
                             <ComboBoxItem Content="LoRA Fine-Tune (GPU/TPU Kernel)" Tag="LoraFineTune"/>
                         </ComboBox>
 
-                        <UniformGrid Columns="2" Margin="0,0,0,10">
-                            <StackPanel Margin="0,0,4,6">
-                                <TextBlock Text="Max Steps" FontSize="11" Foreground="#9CA3AF"/>
-                                <TextBox x:Name="EditTrainSteps" Text="40" Padding="6,5" Background="{DynamicResource BrushMainBg}" Foreground="White" BorderBrush="{DynamicResource BrushBorder}"/>
+                        <UniformGrid Columns="2" Margin="0,0,0,8">
+                            <StackPanel Margin="0,0,5,6">
+                                <TextBlock Text="Max Steps" FontSize="10.5" Foreground="#94A3B8" Margin="0,0,0,2"/>
+                                <TextBox x:Name="EditTrainSteps" Text="40"/>
                             </StackPanel>
-                            <StackPanel Margin="4,0,0,6">
-                                <TextBlock Text="Learning Rate" FontSize="11" Foreground="#9CA3AF"/>
-                                <TextBox x:Name="EditTrainLr" Text="0.002" Padding="6,5" Background="{DynamicResource BrushMainBg}" Foreground="White" BorderBrush="{DynamicResource BrushBorder}"/>
+                            <StackPanel Margin="5,0,0,6">
+                                <TextBlock Text="Learning Rate" FontSize="10.5" Foreground="#94A3B8" Margin="0,0,0,2"/>
+                                <TextBox x:Name="EditTrainLr" Text="0.002"/>
                             </StackPanel>
-                            <StackPanel Margin="0,0,4,0">
-                                <TextBlock Text="Batch Size" FontSize="11" Foreground="#9CA3AF"/>
-                                <TextBox x:Name="EditTrainBatch" Text="4" Padding="6,5" Background="{DynamicResource BrushMainBg}" Foreground="White" BorderBrush="{DynamicResource BrushBorder}"/>
+                            <StackPanel Margin="0,0,5,0">
+                                <TextBlock Text="Batch Size" FontSize="10.5" Foreground="#94A3B8" Margin="0,0,0,2"/>
+                                <TextBox x:Name="EditTrainBatch" Text="4"/>
                             </StackPanel>
-                            <StackPanel Margin="4,0,0,0">
-                                <TextBlock Text="Sequence Len" FontSize="11" Foreground="#9CA3AF"/>
-                                <TextBox x:Name="EditTrainSeqLen" Text="64" Padding="6,5" Background="{DynamicResource BrushMainBg}" Foreground="White" BorderBrush="{DynamicResource BrushBorder}"/>
+                            <StackPanel Margin="5,0,0,0">
+                                <TextBlock Text="Sequence Len" FontSize="10.5" Foreground="#94A3B8" Margin="0,0,0,2"/>
+                                <TextBox x:Name="EditTrainSeqLen" Text="64"/>
                             </StackPanel>
                         </UniformGrid>
 
                         <UniformGrid Columns="2" Margin="0,0,0,12">
-                            <StackPanel Margin="0,0,4,0">
-                                <TextBlock Text="LoRA Rank (r)" FontSize="11" Foreground="#9CA3AF"/>
-                                <TextBox x:Name="EditLoraRank" Text="16" Padding="6,5" Background="{DynamicResource BrushMainBg}" Foreground="White" BorderBrush="{DynamicResource BrushBorder}"/>
+                            <StackPanel Margin="0,0,5,0">
+                                <TextBlock Text="LoRA Rank (r)" FontSize="10.5" Foreground="#94A3B8" Margin="0,0,0,2"/>
+                                <TextBox x:Name="EditLoraRank" Text="16"/>
                             </StackPanel>
-                            <StackPanel Margin="4,0,0,0">
-                                <TextBlock Text="LoRA Alpha (α)" FontSize="11" Foreground="#9CA3AF"/>
-                                <TextBox x:Name="EditLoraAlpha" Text="32" Padding="6,5" Background="{DynamicResource BrushMainBg}" Foreground="White" BorderBrush="{DynamicResource BrushBorder}"/>
+                            <StackPanel Margin="5,0,0,0">
+                                <TextBlock Text="LoRA Alpha (α)" FontSize="10.5" Foreground="#94A3B8" Margin="0,0,0,2"/>
+                                <TextBox x:Name="EditLoraAlpha" Text="32"/>
                             </StackPanel>
                         </UniformGrid>
 
-                        <Grid Margin="0,0,0,10">
+                        <Grid Margin="0,0,0,12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="6"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Button Grid.Column="0" x:Name="BtnStartTrain" Content="▶ Start Training" Click="BtnStartTrain_Click" Padding="12,10" Background="#10B981" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand"/>
-                            <Button Grid.Column="2" x:Name="BtnStopTrain" Content="⏹ Stop" Click="BtnStopTrain_Click" IsEnabled="False" Padding="12,10" Background="#EF4444" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand"/>
+                            <Button Grid.Column="0" x:Name="BtnStartTrain" Content="Start Training" Style="{StaticResource EmeraldBtn}" Padding="12,9" Click="BtnStartTrain_Click"/>
+                            <Button Grid.Column="2" x:Name="BtnStopTrain" Content="Stop" Style="{StaticResource DangerBtn}" IsEnabled="False" Padding="14,9" Click="BtnStopTrain_Click"/>
                         </Grid>
 
-                        <Separator Background="{DynamicResource BrushBorder}" Margin="0,6,0,10"/>
+                        <Border Height="1" Background="{DynamicResource BrushBorder}" Margin="0,2,0,12"/>
 
-                        <TextBlock Text="Export &amp; Inspect Checkpoint" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource BrushSecondaryAccent}" Margin="0,0,0,6"/>
+                        <TextBlock Text="EXPORT &amp; INSPECT CHECKPOINT" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource BrushSecondaryAccent}" Margin="0,0,0,6"/>
                         <ComboBox x:Name="ComboExportPrecision" Margin="0,0,0,8">
                             <ComboBoxItem Content="Q8_0 (Compact ~1.06 B/param)" Tag="Q8_0" IsSelected="True"/>
                             <ComboBoxItem Content="F16 (Half Precision)" Tag="F16"/>
                             <ComboBoxItem Content="F32 (Full Precision)" Tag="F32"/>
                         </ComboBox>
-                        <Button x:Name="BtnExportCheckpoint" Content="💾 Export GGUF v3 + SafeTensors" Click="BtnExportCheckpoint_Click" Padding="10,8" Background="{DynamicResource BrushPrimaryAccent}" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand" Margin="0,0,0,6"/>
-                        <Button x:Name="BtnInspectCreated" Content="🔍 Open Model in IDE Inspector" Click="BtnInspectCreated_Click" Padding="10,8" Background="{DynamicResource BrushHeaderBg}" Foreground="#06B6D4" FontWeight="Bold" BorderThickness="0" Cursor="Hand"/>
+                        <Button x:Name="BtnExportCheckpoint" Content="Export GGUF v3 + SafeTensors" Style="{StaticResource PrimaryBtn}" Padding="10,8" Margin="0,0,0,6" Click="BtnExportCheckpoint_Click"/>
+                        <Button x:Name="BtnInspectCreated" Content="Open Model in IDE Inspector" Style="{StaticResource CyanBtn}" Padding="10,8" Click="BtnInspectCreated_Click"/>
                     </StackPanel>
                 </ScrollViewer>
             </Border>
 
+            <GridSplitter Grid.Column="1" Style="{StaticResource DarkSplitter}"/>
+
             <!-- Right: Live KPIs, Loss Curve & Samples -->
-            <Grid Grid.Column="1" Margin="6,0,0,0">
+            <Grid Grid.Column="2">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="1.3*"/>
+                    <RowDefinition Height="10"/>
                     <RowDefinition Height="1*"/>
                 </Grid.RowDefinitions>
 
                 <!-- KPI Cards -->
-                <UniformGrid Grid.Row="0" Columns="4" Margin="0,0,0,8">
-                    <Border Background="{DynamicResource BrushPanelBg}" CornerRadius="8" Padding="10,8" Margin="0,0,6,0" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
+                <UniformGrid Grid.Row="0" Columns="4" Margin="0,0,0,10">
+                    <Border Background="{DynamicResource BrushPanelBg}" CornerRadius="8" Padding="11,9" Margin="0,0,8,0" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
                         <StackPanel>
-                            <TextBlock Text="STEP" FontSize="10" Foreground="#9CA3AF" FontWeight="Bold"/>
-                            <TextBlock x:Name="TxtKpiStep" Text="0 / 0" FontSize="17" FontWeight="Bold" Foreground="White"/>
+                            <TextBlock Text="STEP" FontSize="9.5" Foreground="#64748B" FontWeight="Bold"/>
+                            <TextBlock x:Name="TxtKpiStep" Text="0 / 0" FontSize="17" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,2,0,0"/>
                         </StackPanel>
                     </Border>
-                    <Border Background="{DynamicResource BrushPanelBg}" CornerRadius="8" Padding="10,8" Margin="0,0,6,0" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
+                    <Border Background="{DynamicResource BrushPanelBg}" CornerRadius="8" Padding="11,9" Margin="0,0,8,0" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
                         <StackPanel>
-                            <TextBlock Text="TRAIN LOSS" FontSize="10" Foreground="#9CA3AF" FontWeight="Bold"/>
-                            <TextBlock x:Name="TxtKpiLoss" Text="—" FontSize="17" FontWeight="Bold" Foreground="#10B981"/>
+                            <TextBlock Text="TRAIN LOSS" FontSize="9.5" Foreground="#64748B" FontWeight="Bold"/>
+                            <TextBlock x:Name="TxtKpiLoss" Text="—" FontSize="17" FontWeight="Bold" Foreground="#10B981" Margin="0,2,0,0"/>
                         </StackPanel>
                     </Border>
-                    <Border Background="{DynamicResource BrushPanelBg}" CornerRadius="8" Padding="10,8" Margin="0,0,6,0" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
+                    <Border Background="{DynamicResource BrushPanelBg}" CornerRadius="8" Padding="11,9" Margin="0,0,8,0" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
                         <StackPanel>
-                            <TextBlock Text="THROUGHPUT" FontSize="10" Foreground="#9CA3AF" FontWeight="Bold"/>
-                            <TextBlock x:Name="TxtKpiSpeed" Text="0 tok/s" FontSize="17" FontWeight="Bold" Foreground="#06B6D4"/>
+                            <TextBlock Text="THROUGHPUT" FontSize="9.5" Foreground="#64748B" FontWeight="Bold"/>
+                            <TextBlock x:Name="TxtKpiSpeed" Text="0 tok/s" FontSize="17" FontWeight="Bold" Foreground="#06B6D4" Margin="0,2,0,0"/>
                         </StackPanel>
                     </Border>
-                    <Border Background="{DynamicResource BrushPanelBg}" CornerRadius="8" Padding="10,8" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
+                    <Border Background="{DynamicResource BrushPanelBg}" CornerRadius="8" Padding="11,9" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
                         <StackPanel>
-                            <TextBlock Text="LEARNING RATE" FontSize="10" Foreground="#9CA3AF" FontWeight="Bold"/>
-                            <TextBlock x:Name="TxtKpiLr" Text="—" FontSize="15" FontWeight="Bold" Foreground="#EC4899"/>
+                            <TextBlock Text="LEARNING RATE" FontSize="9.5" Foreground="#64748B" FontWeight="Bold"/>
+                            <TextBlock x:Name="TxtKpiLr" Text="—" FontSize="15.5" FontWeight="Bold" Foreground="#8B5CF6" Margin="0,3,0,0"/>
                         </StackPanel>
                     </Border>
                 </UniformGrid>
 
                 <!-- Live Loss Curve Canvas -->
-                <Border Grid.Row="1" Background="{DynamicResource BrushPanelBg}" CornerRadius="8" Padding="12" Margin="0,0,0,8" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
+                <Border Grid.Row="1" Background="{DynamicResource BrushPanelBg}" CornerRadius="8" Padding="12" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
-                        <Grid Grid.Row="0" Margin="0,0,0,6">
-                            <TextBlock Text="📈 Live Training Loss Curve" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource BrushSecondaryAccent}"/>
-                            <TextBlock x:Name="TxtLossRange" Text="Loss range: —" FontSize="11" Foreground="#9CA3AF" HorizontalAlignment="Right"/>
-                        </Grid>
+                        <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                            <TextBlock Text="LIVE TRAINING LOSS CURVE" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource BrushSecondaryAccent}" VerticalAlignment="Center"/>
+                            <TextBlock DockPanel.Dock="Right" x:Name="TxtLossRange" Text="Loss range: —" FontSize="11" Foreground="#94A3B8" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        </DockPanel>
                         <Border Grid.Row="1" Background="#080A10" CornerRadius="6" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" ClipToBounds="True">
                             <Canvas x:Name="CanvasLossCurve" SizeChanged="CanvasLossCurve_SizeChanged"/>
                         </Border>
                     </Grid>
                 </Border>
 
+                <GridSplitter Grid.Row="2" Style="{StaticResource DarkHorizontalSplitter}"/>
+
                 <!-- Live Sample Preview & Log -->
-                <Border Grid.Row="2" Background="{DynamicResource BrushPanelBg}" CornerRadius="8" Padding="12" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
+                <Border Grid.Row="3" Background="{DynamicResource BrushPanelBg}" CornerRadius="8" Padding="12" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
-                        <TextBlock Grid.Row="0" Text="📜 Live Training Telemetry &amp; Generated Samples" FontSize="13" FontWeight="Bold" Foreground="#F59E0B" Margin="0,0,0,6"/>
-                        <TextBox Grid.Row="1" x:Name="TxtTrainLog" IsReadOnly="True" TextWrapping="Wrap" Background="{DynamicResource BrushMainBg}" Foreground="#E5E7EB" FontFamily="Consolas" FontSize="11.5" Padding="8" BorderBrush="{DynamicResource BrushBorder}" VerticalScrollBarVisibility="Auto"/>
+                        <TextBlock Grid.Row="0" Text="TRAINING TELEMETRY &amp; LIVE GENERATED SAMPLES" FontSize="10.5" FontWeight="Bold" Foreground="#F59E0B" Margin="0,0,0,8"/>
+                        <TextBox Grid.Row="1" x:Name="TxtTrainLog" IsReadOnly="True" TextWrapping="Wrap" Background="#0F131C" Foreground="#E2E8F0" FontFamily="Consolas" FontSize="11.5" Padding="10" VerticalScrollBarVisibility="Auto"
+                                 Text="Ready — click 'Start Training' to train natively on CPU with SIMD or launch the CUDA/TPU PyTorch kernel."/>
                     </Grid>
                 </Border>
             </Grid>
         </Grid>
 
-        <!-- STEP 4: NATIVE C# CHAT & GENERATION TEST -->
-        <Grid Grid.Row="1" x:Name="PanelStep4" Visibility="Collapsed">
+        <!-- ==================== STEP 4: NATIVE C# CHAT & GENERATION TEST ==================== -->
+        <Grid x:Name="PanelStep4" Visibility="Collapsed">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <Border Grid.Row="0" Background="{DynamicResource BrushPanelBg}" CornerRadius="8" Padding="12" Margin="0,0,0,8" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
+            <Border Grid.Row="0" Background="{DynamicResource BrushPanelBg}" CornerRadius="8" Padding="12" Margin="0,0,0,10" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -428,23 +419,23 @@
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                        <TextBlock Text="⚡ 100% Native C# SIMD Inference (Zero Python / Zero Ollama Needed)" FontSize="14" FontWeight="Bold" Foreground="#10B981"/>
-                        <TextBlock x:Name="TxtNativeChatModel" Text="Active Model: None loaded (create or train a model, or browse a .gguf / .safetensors checkpoint)" FontSize="11.5" Foreground="#9CA3AF" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                    <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                        <TextBlock Text="STEP 4 — 100% NATIVE C# SIMD CHAT &amp; GENERATION TEST" FontSize="11" FontWeight="Bold" Foreground="#10B981"/>
+                        <TextBlock x:Name="TxtNativeChatModel" Text="Active Model: None loaded (create or train a model, or browse any .gguf / .safetensors checkpoint)" FontSize="11.5" Foreground="#94A3B8" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
                     </StackPanel>
-                    <Button Grid.Column="1" Content="📁 Load Checkpoint..." Click="BtnLoadNativeModel_Click" Padding="10,6" Margin="0,0,6,0" Background="{DynamicResource BrushHeaderBg}" Foreground="White" BorderThickness="0" Cursor="Hand"/>
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
-                        <TextBlock Text="Temp:" Foreground="#9CA3AF" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                        <TextBox x:Name="EditGenTemp" Text="0.75" Width="46" Padding="5,4" Background="{DynamicResource BrushMainBg}" Foreground="White" BorderBrush="{DynamicResource BrushBorder}" Margin="0,0,8,0"/>
-                        <TextBlock Text="Max:" Foreground="#9CA3AF" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                        <TextBox x:Name="EditGenMaxTokens" Text="96" Width="48" Padding="5,4" Background="{DynamicResource BrushMainBg}" Foreground="White" BorderBrush="{DynamicResource BrushBorder}"/>
+                    <Button Grid.Column="1" Content="Load Checkpoint..." Style="{StaticResource SecondaryBtn}" Padding="11,6" Margin="0,0,8,0" Click="BtnLoadNativeModel_Click"/>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                        <TextBlock Text="Temp:" Foreground="#94A3B8" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                        <TextBox x:Name="EditGenTemp" Text="0.75" Width="50" Margin="0,0,10,0"/>
+                        <TextBlock Text="Max Tokens:" Foreground="#94A3B8" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                        <TextBox x:Name="EditGenMaxTokens" Text="96" Width="54"/>
                     </StackPanel>
-                    <Button Grid.Column="3" Content="🔍 Inspect in IDE" Click="BtnInspectCreated_Click" Padding="10,6" Background="{DynamicResource BrushPrimaryAccent}" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand"/>
+                    <Button Grid.Column="3" Content="Inspect in IDE" Style="{StaticResource CyanBtn}" Padding="12,6" Click="BtnInspectCreated_Click"/>
                 </Grid>
             </Border>
 
-            <Border Grid.Row="1" Background="{DynamicResource BrushPanelBg}" CornerRadius="8" Padding="12" Margin="0,0,0,8" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
-                <TextBox x:Name="TxtNativeChatTranscript" IsReadOnly="True" TextWrapping="Wrap" Background="{DynamicResource BrushMainBg}" Foreground="#E5E7EB" FontFamily="Consolas" FontSize="12.5" Padding="12" BorderBrush="{DynamicResource BrushBorder}" VerticalScrollBarVisibility="Auto"/>
+            <Border Grid.Row="1" Background="{DynamicResource BrushPanelBg}" CornerRadius="8" Padding="12" Margin="0,0,0,10" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
+                <TextBox x:Name="TxtNativeChatTranscript" IsReadOnly="True" TextWrapping="Wrap" Background="#0F131C" Foreground="#E2E8F0" FontFamily="Consolas" FontSize="12.5" Padding="12" VerticalScrollBarVisibility="Auto"/>
             </Border>
 
             <Border Grid.Row="2" Background="{DynamicResource BrushPanelBg}" CornerRadius="8" Padding="10" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
@@ -453,8 +444,8 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBox Grid.Column="0" x:Name="EditNativePrompt" Text="Hello! Tell me about yourself." Padding="9,8" Background="{DynamicResource BrushMainBg}" Foreground="White" BorderBrush="{DynamicResource BrushBorder}" KeyDown="EditNativePrompt_KeyDown"/>
-                    <Button Grid.Column="1" x:Name="BtnNativeSend" Content="▶ Generate (C#)" Click="BtnNativeSend_Click" Margin="8,0,0,0" Padding="16,8" Background="#10B981" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand"/>
+                    <TextBox Grid.Column="0" x:Name="EditNativePrompt" Text="Hello! Tell me about yourself." Tag="Enter a prompt and press Enter to generate natively in C#..." KeyDown="EditNativePrompt_KeyDown"/>
+                    <Button Grid.Column="1" x:Name="BtnNativeSend" Content="Generate (C#)" Style="{StaticResource EmeraldBtn}" Margin="8,0,0,0" Padding="16,8" Click="BtnNativeSend_Click"/>
                 </Grid>
             </Border>
         </Grid>
