@@ -40,6 +40,8 @@ public class Program
                     return await RunDoctorAsync(args);
                 case "hub":
                     return RunHub(args);
+                case "docs":
+                    return RunDocs(args);
                 case "inspect" when args.Length > 1 && File.Exists(args[1]):
                     InspectRealModel(args[1]);
                     return 0;
@@ -76,8 +78,47 @@ Commands:
   merge <modelA.gguf> <modelB.gguf> <output.gguf> [--ratio 0.5] [--method slerp|linear]
   doctor [project_dir]
   hub [workspace_root]
+  docs [topic|search|--export PATH]
   inspect <model.gguf|model.safetensors>
 """);
+    }
+
+    private static int RunDocs(string[] args)
+    {
+        var exportPath = GetArg(args, "--export");
+        if (!string.IsNullOrWhiteSpace(exportPath))
+        {
+            var dir = Path.GetDirectoryName(Path.GetFullPath(exportPath));
+            if (!string.IsNullOrWhiteSpace(dir)) Directory.CreateDirectory(dir);
+            File.WriteAllText(exportPath, StudioDocsLibrary.ExportAllAsMarkdown());
+            Console.WriteLine($"Exported full ModelStudio IDE handbook to: {Path.GetFullPath(exportPath)}");
+            return 0;
+        }
+
+        if (args.Length < 2)
+        {
+            Console.WriteLine(StudioDocsLibrary.FormatCliIndex());
+            return 0;
+        }
+
+        var query = string.Join(' ', args.Skip(1)).Trim();
+        var exact = StudioDocsLibrary.FindById(query);
+        if (exact is not null)
+        {
+            Console.WriteLine(StudioDocsLibrary.FormatGuideForTerminal(exact));
+            return 0;
+        }
+
+        var matches = StudioDocsLibrary.Search(query);
+        if (matches.Count == 0)
+        {
+            Console.WriteLine($"No documentation matched '{query}'. Run 'dotnet run -- docs' to list all guides.");
+            return 1;
+        }
+
+        foreach (var g in matches)
+            Console.WriteLine(StudioDocsLibrary.FormatGuideForTerminal(g));
+        return 0;
     }
 
     private static string? GetArg(string[] args, string flag, string? fallback = null)

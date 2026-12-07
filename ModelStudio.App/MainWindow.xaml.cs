@@ -111,12 +111,31 @@ public partial class MainWindow : Window
                 SideModeLbl.Text = "PROJECT";
             }
         };
+        ViewCreateStudio.OpenDocsRequested += guideId =>
+        {
+            SelectNav(NavSupportDocs);
+            if (!string.IsNullOrWhiteSpace(guideId))
+                ViewSupportDocs.SelectGuideById(guideId);
+        };
 
         ViewEcosystemHub.StatusChanged += msg => TxtStatus.Text = msg;
         ViewEcosystemHub.OpenModelInInspectorRequested += path =>
         {
             LoadModelFile(path);
             SelectNav(NavTensors);
+        };
+
+        ViewSupportDocs.StatusChanged += msg => TxtStatus.Text = msg;
+        ViewSupportDocs.JumpToCreationStepRequested += stepIdx =>
+        {
+            RadioButton target = stepIdx switch
+            {
+                1 => NavCreateCorpus,
+                2 => NavCreateTrain,
+                3 => NavCreateChat,
+                _ => NavCreateBlueprint
+            };
+            SelectNav(target);
         };
     }
 
@@ -226,6 +245,11 @@ public partial class MainWindow : Window
                              .Replace("NVIDIA ", "", StringComparison.OrdinalIgnoreCase)
                              .Trim();
         return cleaned.Length > 18 ? cleaned[..18].Trim() : cleaned;
+    }
+
+    private void DocsBadgeBtn_Click(object sender, RoutedEventArgs e)
+    {
+        SelectNav(NavSupportDocs);
     }
 
     private async void EnvBadgeBtn_Click(object sender, RoutedEventArgs e)
@@ -344,12 +368,14 @@ public partial class MainWindow : Window
         ViewTranslationMatrix.Visibility = Visibility.Collapsed;
         ViewCreateStudio.Visibility = Visibility.Collapsed;
         ViewEcosystemHub.Visibility = Visibility.Collapsed;
+        ViewSupportDocs.Visibility = Visibility.Collapsed;
 
         if (rb == NavCreateBlueprint) { ViewCreateStudio.Visibility = Visibility.Visible; ViewCreateStudio.SelectStep(0); }
         else if (rb == NavCreateCorpus) { ViewCreateStudio.Visibility = Visibility.Visible; ViewCreateStudio.SelectStep(1); }
         else if (rb == NavCreateTrain) { ViewCreateStudio.Visibility = Visibility.Visible; ViewCreateStudio.SelectStep(2); }
         else if (rb == NavCreateChat) { ViewCreateStudio.Visibility = Visibility.Visible; ViewCreateStudio.SelectStep(3); }
         else if (rb == NavEcosystemHub) { ViewEcosystemHub.Visibility = Visibility.Visible; _ = ViewEcosystemHub.RefreshAsync(); }
+        else if (rb == NavSupportDocs) { ViewSupportDocs.Visibility = Visibility.Visible; }
         else if (rb == NavTensors) ViewTensors.Visibility = Visibility.Visible;
         else if (rb == NavHeader) ViewHeader.Visibility = Visibility.Visible;
         else if (rb == NavLora) ViewLora.Visibility = Visibility.Visible;

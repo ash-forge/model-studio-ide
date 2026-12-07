@@ -320,4 +320,34 @@ public sealed class ModelCreationTests
             if (Directory.Exists(root)) Directory.Delete(root, true);
         }
     }
+
+    [Fact]
+    public void StudioDocsLibrary_ProvidesSearchableGuidesDatasetsAndMarkdownExport()
+    {
+        Assert.True(StudioDocsLibrary.Guides.Count >= 6);
+        Assert.True(StudioDocsLibrary.OpenDatasets.Count >= 8);
+
+        var dataGuide = StudioDocsLibrary.FindById("training-data");
+        Assert.NotNull(dataGuide);
+        Assert.NotEmpty(dataGuide!.Datasets);
+        Assert.NotEmpty(dataGuide.Snippets);
+        Assert.All(dataGuide.Datasets, d =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(d.Name));
+            Assert.StartsWith("https://", d.Url);
+            Assert.False(string.IsNullOrWhiteSpace(d.DownloadSnippet));
+        });
+
+        var finewebMatches = StudioDocsLibrary.Search("FineWeb");
+        Assert.Contains(finewebMatches, g => g.Id == "training-data");
+
+        var tpuMatches = StudioDocsLibrary.Search("torch_xla", "Hardware & TPU");
+        Assert.Single(tpuMatches);
+        Assert.Equal("hardware-scaling", tpuMatches[0].Id);
+
+        var md = StudioDocsLibrary.ExportAllAsMarkdown();
+        Assert.Contains("# ModelStudio IDE", md);
+        Assert.Contains("TinyStories", md);
+        Assert.Contains("OpenHermes", md);
+    }
 }

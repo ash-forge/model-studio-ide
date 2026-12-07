@@ -21,6 +21,7 @@ public partial class ModelCreationStudioView : UserControl
     public event Action<string>? OpenModelInInspectorRequested;
     public event Action<int>? StepChanged;
     public event Action<string, string>? ActiveProjectChanged;
+    public event Action<string>? OpenDocsRequested;
 
     private LlmProjectManifest? _manifest;
     private NativeBpeTokenizer? _tokenizer;
@@ -183,6 +184,11 @@ public partial class ModelCreationStudioView : UserControl
         SelectStep(1);
         TxtCorpusLog.AppendText($"[Dropped] Corpus folder selected: {dir}\n");
         StatusChanged?.Invoke($"Selected corpus folder: {dir}");
+    }
+
+    private void BtnOpenTrainingDataGuide_Click(object sender, RoutedEventArgs e)
+    {
+        OpenDocsRequested?.Invoke("training-data");
     }
 
     private void BtnBrowseProject_Click(object sender, RoutedEventArgs e)

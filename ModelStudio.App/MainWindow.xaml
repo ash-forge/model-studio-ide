@@ -43,6 +43,24 @@
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" WindowChrome.IsHitTestVisibleInChrome="True">
+                        <Button x:Name="DocsBadgeBtn" Click="DocsBadgeBtn_Click" Cursor="Hand" Focusable="False" Background="#161D2B" BorderBrush="#2E374A" BorderThickness="1" Margin="0,0,8,0" Padding="10,4" VerticalAlignment="Center" ToolTip="Open Built-In Support Docs, Training Data Guide &amp; Open Datasets">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="DocsPill" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="11" Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="DocsPill" Property="BorderBrush" Value="{DynamicResource BrushSecondaryAccent}"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="?" FontSize="11" FontWeight="Bold" Foreground="#22D3EE" Margin="0,0,6,0"/>
+                                <TextBlock Text="Docs &amp; Data Guide" FontSize="11" Foreground="#CBD5E1"/>
+                            </StackPanel>
+                        </Button>
                         <Button x:Name="EnvBadgeBtn" Click="EnvBadgeBtn_Click" Cursor="Hand" Focusable="False" Background="#161D2B" BorderBrush="#2E374A" BorderThickness="1" Margin="0,0,10,0" Padding="10,4" VerticalAlignment="Center" ToolTip="Click to run Environment Doctor (C# SIMD, Python, PyTorch, CUDA / TPU, Ollama)">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
@@ -104,6 +122,7 @@
                                 <RadioButton x:Name="NavCreateTrain" GroupName="MainNav" Tag="3" Content="Train &amp; Export Studio" Style="{StaticResource NavStepRadio}" Checked="NavRadio_Checked"/>
                                 <RadioButton x:Name="NavCreateChat" GroupName="MainNav" Tag="4" Content="Native C# Chat &amp; Test" Style="{StaticResource NavStepRadio}" Checked="NavRadio_Checked"/>
                                 <RadioButton x:Name="NavEcosystemHub" GroupName="MainNav" Tag="5" Content="Studio Ecosystem Hub" Style="{StaticResource NavStepRadio}" Checked="NavRadio_Checked"/>
+                                <RadioButton x:Name="NavSupportDocs" GroupName="MainNav" Tag="?" Content="Support &amp; Training Docs" Style="{StaticResource NavStepRadio}" Checked="NavRadio_Checked"/>
 
                                 <!-- ACTIVE MODEL / PROJECT CARD (Matches Diffusion Forge & LoRA Forge) -->
                                 <Border Margin="12,14,12,12" Padding="11" Background="{DynamicResource BrushPanelBg}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" CornerRadius="8">
@@ -948,6 +967,9 @@
 
                     <!-- VIEW 20: SOVEREIGN STUDIO ECOSYSTEM HUB -->
                     <views:EcosystemHubView x:Name="ViewEcosystemHub" Visibility="Collapsed"/>
+
+                    <!-- VIEW 21: BUILT-IN SUPPORT & TRAINING DOCS -->
+                    <views:SupportDocsView x:Name="ViewSupportDocs" Visibility="Collapsed"/>
                     </Grid>
                 </Grid>
             </Grid>

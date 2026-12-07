@@ -179,7 +179,14 @@
                     </Grid.RowDefinitions>
 
                     <StackPanel Grid.Row="0">
-                        <TextBlock Text="STEP 2 — TEXT CORPUS FOUNDRY &amp; NATIVE BYTE-LEVEL BPE" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource BrushSecondaryAccent}" Margin="0,0,0,4"/>
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="STEP 2 — TEXT CORPUS FOUNDRY &amp; NATIVE BYTE-LEVEL BPE" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource BrushSecondaryAccent}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            <Button Grid.Column="1" Content="Where to Get Training Data?" Style="{StaticResource CyanBtn}" Padding="9,3" FontSize="10.5" Margin="8,0,0,0" Click="BtnOpenTrainingDataGuide_Click"/>
+                        </Grid>
                         <TextBlock Text="Train a 100% lossless UTF-8 Byte-Level BPE tokenizer natively in pure C# (zero Python) and pack .txt, .md, .jsonl (ChatML / Alpaca / OpenAI), and source code into deduplicated uint32 .bin shards."
                                    FontSize="11.5" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,0,0,12"/>
 

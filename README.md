@@ -28,6 +28,8 @@
    - Genuine binary `F32` ↔ `F16` ↔ `BF16` ↔ `Q8_0` (32-element block quantization) and real tensor-level **SLERP / Linear** model merging writing valid aligned GGUF v3 binaries.
 6. **🛸 Sovereign Studio Ecosystem Hub (`hub`)**:
    - Dynamically discovers sibling studios (**Diffusion Forge**, **LoRA Forge**, **Haven Diffusion**, **Haven-CPP**, **Forge Train**) with zero hardcoded paths, lets you launch them, and indexes models across all studios for 1-click inspection in ModelStudio IDE.
+7. **📖 Built-In Support & Training Docs (`docs`, [docs/HANDBOOK.md](docs/HANDBOOK.md))**:
+   - Searchable offline handbook built directly into both the desktop IDE (`? Docs & Data Guide`) and CLI (`dotnet run -- docs`) — covering Zero-to-GGUF quick start, curated open-license training datasets (TinyStories, FineWeb-Edu, Cosmopedia, OpenHermes, UltraChat, Dolly 15k, GSM8K) with 1-click copyable download scripts & JSONL templates, CPU/CUDA/TPU scaling, quantization/SLERP guides, and troubleshooting.
 
 ---
 
