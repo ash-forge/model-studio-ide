@@ -92,6 +92,10 @@ internal static class Program
         {
             ShutdownMode = System.Windows.ShutdownMode.OnMainWindowClose
         };
+        app.Resources.MergedDictionaries.Add(new System.Windows.ResourceDictionary
+        {
+            Source = new Uri("pack://application:,,,/ModelStudio.App;component/Themes/StudioTheme.xaml", UriKind.Absolute)
+        });
         app.DispatcherUnhandledException += (_, e) =>
         {
             System.Windows.MessageBox.Show(
