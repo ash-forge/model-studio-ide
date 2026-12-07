@@ -193,23 +193,26 @@ public partial class ModelCreationStudioView : UserControl
 
     private void BtnBrowseProject_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFolderDialog { Title = "Select or Create ModelStudio Project Folder" };
-        if (dlg.ShowDialog() == true)
-            EditProjectDir.Text = dlg.FolderName;
+        var picked = WindowsFileDialogs.ShowOpenFolder(
+            Window.GetWindow(this),
+            "Select or Create ModelStudio Project Folder",
+            EditProjectDir.Text);
+        if (!string.IsNullOrWhiteSpace(picked))
+            EditProjectDir.Text = picked;
     }
 
     private void BtnOpenProject_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFileDialog
-        {
-            Title = "Open Existing ModelStudio Project (modelstudio.project.json)",
-            Filter = "ModelStudio Project (modelstudio.project.json)|modelstudio.project.json|JSON Files (*.json)|*.json"
-        };
-        if (dlg.ShowDialog() != true) return;
+        var picked = WindowsFileDialogs.ShowOpenFile(
+            Window.GetWindow(this),
+            "Open Existing ModelStudio Project (modelstudio.project.json)",
+            "ModelStudio Project (modelstudio.project.json)|modelstudio.project.json|JSON Files (*.json)|*.json",
+            EditProjectDir.Text);
+        if (string.IsNullOrWhiteSpace(picked)) return;
 
         try
         {
-            _manifest = LlmProjectManifest.Load(dlg.FileName);
+            _manifest = LlmProjectManifest.Load(picked);
             LoadManifestIntoUi(_manifest);
             TxtInitLog.AppendText($"[Loaded] Project '{_manifest.Blueprint.ModelName}' from {_manifest.ProjectDirectory}\n");
             StatusChanged?.Invoke($"Loaded ModelStudio project '{_manifest.Blueprint.ModelName}'");
@@ -255,12 +258,14 @@ public partial class ModelCreationStudioView : UserControl
 
     private async void BtnCreateProject_Click(object sender, RoutedEventArgs e)
     {
-        var projectDir = EditProjectDir.Text?.Trim();
-        if (string.IsNullOrWhiteSpace(projectDir))
+        var rawDir = EditProjectDir.Text?.Trim();
+        if (string.IsNullOrWhiteSpace(rawDir))
         {
             MessageBox.Show("Please enter or browse a project folder.", "Project Folder Required", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
+        var projectDir = NetworkStoragePaths.ExpandAndResolvePath(rawDir);
+        EditProjectDir.Text = projectDir;
 
         var cfg = BuildBlueprintFromUi();
         var metrics = LlmBlueprintCalculator.Calculate(cfg);
@@ -366,18 +371,23 @@ public partial class ModelCreationStudioView : UserControl
 
     private void BtnBrowseCorpusFolder_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFolderDialog { Title = "Select Training Corpus Directory (.txt, .md, .jsonl, code)" };
-        if (dlg.ShowDialog() == true) EditCorpusPath.Text = dlg.FolderName;
+        var picked = WindowsFileDialogs.ShowOpenFolder(
+            Window.GetWindow(this),
+            "Select Training Corpus Directory (.txt, .md, .jsonl, code)",
+            EditCorpusPath.Text);
+        if (!string.IsNullOrWhiteSpace(picked))
+            EditCorpusPath.Text = picked;
     }
 
     private void BtnBrowseCorpusFile_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFileDialog
-        {
-            Title = "Select Training Corpus File",
-            Filter = "Text & Dataset Files (*.txt;*.md;*.jsonl;*.json;*.csv)|*.txt;*.md;*.jsonl;*.json;*.csv|All Files (*.*)|*.*"
-        };
-        if (dlg.ShowDialog() == true) EditCorpusPath.Text = dlg.FileName;
+        var picked = WindowsFileDialogs.ShowOpenFile(
+            Window.GetWindow(this),
+            "Select Training Corpus File",
+            "Text & Dataset Files (*.txt;*.md;*.jsonl;*.json;*.csv)|*.txt;*.md;*.jsonl;*.json;*.csv|All Files (*.*)|*.*",
+            EditCorpusPath.Text);
+        if (!string.IsNullOrWhiteSpace(picked))
+            EditCorpusPath.Text = picked;
     }
 
     private void BtnCreateStarterCorpus_Click(object sender, RoutedEventArgs e)
@@ -408,12 +418,14 @@ public partial class ModelCreationStudioView : UserControl
 
     private async void BtnTrainBpeAndShard_Click(object sender, RoutedEventArgs e)
     {
-        var corpusPath = EditCorpusPath.Text?.Trim();
+        var rawCorpus = EditCorpusPath.Text?.Trim();
+        var corpusPath = string.IsNullOrWhiteSpace(rawCorpus) ? "" : NetworkStoragePaths.ExpandAndResolvePath(rawCorpus);
         if (string.IsNullOrWhiteSpace(corpusPath) || (!Directory.Exists(corpusPath) && !File.Exists(corpusPath)))
         {
             MessageBox.Show("Select a corpus folder or file first (or click 'Generate Starter Sample Corpus').", "Corpus Required", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
+        EditCorpusPath.Text = corpusPath;
 
         EnsureProjectDirectory();
         int targetVocab = Math.Clamp(ParseInt(EditTargetVocab.Text, 4096), 265, 65536);
@@ -764,23 +776,23 @@ public partial class ModelCreationStudioView : UserControl
 
     private async void BtnLoadNativeModel_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFileDialog
-        {
-            Title = "Load ModelStudio Checkpoint (.gguf or .safetensors)",
-            Filter = "Model Checkpoints (*.gguf;*.safetensors)|*.gguf;*.safetensors|All Files (*.*)|*.*"
-        };
-        if (dlg.ShowDialog() != true) return;
+        var picked = WindowsFileDialogs.ShowOpenFile(
+            Window.GetWindow(this),
+            "Load ModelStudio Checkpoint (.gguf or .safetensors)",
+            "Model Checkpoints (*.gguf;*.safetensors)|*.gguf;*.safetensors|All Files (*.*)|*.*",
+            _manifest?.OutputDirectory ?? EditProjectDir.Text);
+        if (string.IsNullOrWhiteSpace(picked)) return;
 
         try
         {
-            StatusChanged?.Invoke($"Loading {System.IO.Path.GetFileName(dlg.FileName)} into native C# inference engine...");
-            var loaded = await Task.Run(() => dlg.FileName.EndsWith(".gguf", StringComparison.OrdinalIgnoreCase)
-                ? CleanRoomLlmModel.LoadFromGguf(dlg.FileName)
-                : CleanRoomLlmModel.LoadFromSafeTensors(dlg.FileName));
+            StatusChanged?.Invoke($"Loading {System.IO.Path.GetFileName(picked)} into native C# inference engine...");
+            var loaded = await Task.Run(() => picked.EndsWith(".gguf", StringComparison.OrdinalIgnoreCase)
+                ? CleanRoomLlmModel.LoadFromGguf(picked)
+                : CleanRoomLlmModel.LoadFromSafeTensors(picked));
 
             _activeModel = loaded;
 
-            var dir = System.IO.Path.GetDirectoryName(dlg.FileName) ?? ".";
+            var dir = System.IO.Path.GetDirectoryName(picked) ?? ".";
             var tokCandidate = System.IO.Path.Combine(dir, "tokenizer.json");
             if (File.Exists(tokCandidate))
                 _tokenizer = NativeBpeTokenizer.Load(tokCandidate);
@@ -870,6 +882,8 @@ public partial class ModelCreationStudioView : UserControl
         var dir = EditProjectDir.Text?.Trim();
         if (string.IsNullOrWhiteSpace(dir))
             dir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "ModelStudioProjects", "my-sovereign-llm");
+        else
+            dir = NetworkStoragePaths.ExpandAndResolvePath(dir);
 
         Directory.CreateDirectory(dir);
         var outDir = System.IO.Path.Combine(dir, "out");

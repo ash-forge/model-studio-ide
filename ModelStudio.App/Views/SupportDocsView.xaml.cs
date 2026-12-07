@@ -343,16 +343,15 @@ public partial class SupportDocsView : UserControl
 
     private void BtnExportMarkdown_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new SaveFileDialog
-        {
-            Title = "Export Complete ModelStudio IDE Support Handbook",
-            FileName = "ModelStudio_IDE_Handbook.md",
-            Filter = "Markdown Document (*.md)|*.md|All Files (*.*)|*.*"
-        };
-        if (dlg.ShowDialog() != true) return;
+        var savePath = WindowsFileDialogs.ShowSaveFile(
+            Window.GetWindow(this),
+            "Export Complete ModelStudio IDE Support Handbook",
+            "Markdown Document (*.md)|*.md|All Files (*.*)|*.*",
+            "ModelStudio_IDE_Handbook.md");
+        if (string.IsNullOrWhiteSpace(savePath)) return;
 
-        File.WriteAllText(dlg.FileName, StudioDocsLibrary.ExportAllAsMarkdown());
-        StatusChanged?.Invoke($"Exported complete handbook to {dlg.FileName}");
+        File.WriteAllText(savePath, StudioDocsLibrary.ExportAllAsMarkdown());
+        StatusChanged?.Invoke($"Exported complete handbook to {savePath}");
     }
 
     private void CopyToClipboard(string text, string statusMessage)
@@ -370,16 +369,15 @@ public partial class SupportDocsView : UserControl
 
     private void SaveSnippetToFile(string content, string suggestedName)
     {
-        var dlg = new SaveFileDialog
-        {
-            Title = "Save Template / Script",
-            FileName = suggestedName,
-            Filter = "All Files (*.*)|*.*"
-        };
-        if (dlg.ShowDialog() != true) return;
+        var savePath = WindowsFileDialogs.ShowSaveFile(
+            Window.GetWindow(this),
+            "Save Template / Script",
+            "All Files (*.*)|*.*",
+            suggestedName);
+        if (string.IsNullOrWhiteSpace(savePath)) return;
 
-        File.WriteAllText(dlg.FileName, content);
-        StatusChanged?.Invoke($"Saved template to {dlg.FileName}");
+        File.WriteAllText(savePath, content);
+        StatusChanged?.Invoke($"Saved template to {savePath}");
     }
 
     private void BtnJumpStep1_Click(object sender, RoutedEventArgs e) => JumpToCreationStepRequested?.Invoke(0);

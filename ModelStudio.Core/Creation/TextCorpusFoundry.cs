@@ -40,6 +40,8 @@ public static class TextCorpusFoundry
 
     public static IEnumerable<string> EnumerateCorpusFiles(string sourcePath)
     {
+        sourcePath = NetworkStoragePaths.ExpandAndResolvePath(sourcePath);
+
         if (File.Exists(sourcePath))
         {
             yield return sourcePath;
@@ -62,7 +64,7 @@ public static class TextCorpusFoundry
             foreach (var sub in subDirs)
             {
                 var name = Path.GetFileName(sub);
-                if (!IgnoredDirs.Contains(name))
+                if (!IgnoredDirs.Contains(name) && !NetworkStoragePaths.IsIgnoredNasOrSystemPath(sub))
                     stack.Push(sub);
             }
 
@@ -72,7 +74,7 @@ public static class TextCorpusFoundry
 
             foreach (var f in files)
             {
-                if (SupportedExtensions.Contains(Path.GetExtension(f)))
+                if (!NetworkStoragePaths.IsIgnoredNasOrSystemPath(f) && SupportedExtensions.Contains(Path.GetExtension(f)))
                     yield return f;
             }
         }

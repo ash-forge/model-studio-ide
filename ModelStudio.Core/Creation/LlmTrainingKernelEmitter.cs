@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
@@ -115,12 +116,17 @@ public static class LlmTrainingKernelEmitter
         }
 
         var (hasOllama, _, _) = await RunProcessCaptureAsync("ollama", ["--version"], ct);
+        var netRoots = NetworkStoragePaths.ListNetworkRoots();
+        var netText = netRoots.Count == 0
+            ? "None detected"
+            : string.Join(", ", netRoots.Select(r => r.DisplayLabel));
 
         var summary = new StringBuilder();
         summary.AppendLine($"Native C# Engine : READY (.NET {Environment.Version}, {Environment.ProcessorCount} CPU threads — Zero Python needed for Blueprint, BPE, Sharding, CPU Micro-Train, Chat, GGUF/SafeTensors Export)");
         summary.AppendLine($"Python Runtime   : {(python is null ? "Not found" : $"{pyVer} ({python})")}");
         summary.AppendLine($"PyTorch / CUDA   : {(hasTorch ? $"PyTorch {torchVer} | CUDA={(hasCuda ? cudaDev : "No")} | Cloud TPU (XLA)={hasXla}" : "Not installed (only needed for GPU/TPU kernel)")}");
         summary.AppendLine($"Ollama CLI       : {(hasOllama ? "Detected" : "Not detected on PATH")}");
+        summary.AppendLine($"NAS / Net Drives : {netText}");
 
         return new EnvironmentDoctorReport(python, pyVer, hasTorch, torchVer, hasCuda, cudaDev, hasXla, hasOllama, summary.ToString().TrimEnd());
     }

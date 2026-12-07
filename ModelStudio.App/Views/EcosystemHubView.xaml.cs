@@ -35,10 +35,13 @@ public partial class EcosystemHubView : UserControl
 
     private void BtnPickWorkspace_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFolderDialog { Title = "Select Parent Workspace Folder Containing Sibling Studios" };
-        if (dlg.ShowDialog() == true)
+        var picked = WindowsFileDialogs.ShowOpenFolder(
+            Window.GetWindow(this),
+            "Select Parent Workspace Folder Containing Sibling Studios",
+            _customWorkspaceRoot);
+        if (!string.IsNullOrWhiteSpace(picked))
         {
-            _customWorkspaceRoot = dlg.FolderName;
+            _customWorkspaceRoot = picked;
             _ = RefreshAsync();
         }
     }

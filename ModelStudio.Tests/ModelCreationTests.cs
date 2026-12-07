@@ -350,4 +350,21 @@ public sealed class ModelCreationTests
         Assert.Contains("TinyStories", md);
         Assert.Contains("OpenHermes", md);
     }
+
+    [Fact]
+    public void NetworkStoragePaths_EnumeratesRoots_FiltersNasRecycleFolders_AndExpandsHome()
+    {
+        var roots = NetworkStoragePaths.ListStorageRoots();
+        Assert.NotEmpty(roots);
+
+        Assert.True(NetworkStoragePaths.IsIgnoredNasOrSystemPath(@"\\nas\storage\#recycle\deleted.txt"));
+        Assert.True(NetworkStoragePaths.IsIgnoredNasOrSystemPath(@"\\nas\storage\@eaDir\thumb.jpg"));
+        Assert.True(NetworkStoragePaths.IsIgnoredNasOrSystemPath(@"N:\datasets\Thumbs.db"));
+        Assert.False(NetworkStoragePaths.IsIgnoredNasOrSystemPath(@"\\nas\storage\datasets\train.jsonl"));
+        Assert.True(NetworkStoragePaths.IsUncPath(@"\\nas\storage"));
+
+        var expandedHome = NetworkStoragePaths.ExpandAndResolvePath("~");
+        Assert.False(string.IsNullOrWhiteSpace(expandedHome));
+        Assert.True(Directory.Exists(expandedHome));
+    }
 }

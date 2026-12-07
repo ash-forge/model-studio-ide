@@ -192,6 +192,7 @@ public partial class MainWindow : Window
 
         ViewCreateStudio.RefreshSidebarSummary();
         TxtStatus.Text = "Ready — Design a brand-new LLM from scratch or drop any .gguf / .safetensors model anywhere.";
+        _ = WindowsFileDialogs.WarmNetworkPlacesAsync();
         await ProbeEnvQuietAsync();
     }
 
@@ -287,7 +288,7 @@ public partial class MainWindow : Window
         if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
         if (e.Data.GetData(DataFormats.FileDrop) is not string[] paths || paths.Length == 0) return;
 
-        var first = paths[0];
+        var first = NetworkStoragePaths.ExpandAndResolvePath(paths[0]);
         if (File.Exists(first))
         {
             var ext = Path.GetExtension(first).ToLowerInvariant();
@@ -399,15 +400,15 @@ public partial class MainWindow : Window
 
     private void BtnOpenModel_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog
-        {
-            Title = "Open Model File (GGUF / SafeTensors / ONNX / TFLite)",
-            Filter = "All Supported Model Files (*.gguf;*.safetensors;*.onnx;*.tflite)|*.gguf;*.safetensors;*.onnx;*.tflite|GGUF Models (*.gguf)|*.gguf|SafeTensors Files (*.safetensors)|*.safetensors|All Files (*.*)|*.*"
-        };
+        var picked = WindowsFileDialogs.ShowOpenFile(
+            this,
+            "Open Model File (GGUF / SafeTensors / ONNX / TFLite)",
+            "All Supported Model Files (*.gguf;*.safetensors;*.onnx;*.tflite)|*.gguf;*.safetensors;*.onnx;*.tflite|GGUF Models (*.gguf)|*.gguf|SafeTensors Files (*.safetensors)|*.safetensors|All Files (*.*)|*.*",
+            _currentFilePath);
 
-        if (dialog.ShowDialog() == true)
+        if (!string.IsNullOrWhiteSpace(picked))
         {
-            LoadModelFile(dialog.FileName);
+            LoadModelFile(picked);
             SelectNav(NavTensors);
         }
     }
@@ -416,6 +417,7 @@ public partial class MainWindow : Window
     {
         try
         {
+            filePath = NetworkStoragePaths.ExpandAndResolvePath(filePath);
             _currentFilePath = filePath;
             TxtStatus.Text = $"Loading {Path.GetFileName(filePath)}...";
             var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -674,17 +676,17 @@ public partial class MainWindow : Window
 
     private void BtnAttachLora_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog
-        {
-            Title = "Attach LoRA Adapter File",
-            Filter = "LoRA Adapter Files (*.safetensors;*.gguf;*.bin)|*.safetensors;*.gguf;*.bin|All Files (*.*)|*.*"
-        };
+        var picked = WindowsFileDialogs.ShowOpenFile(
+            this,
+            "Attach LoRA Adapter File",
+            "LoRA Adapter Files (*.safetensors;*.gguf;*.bin)|*.safetensors;*.gguf;*.bin|All Files (*.*)|*.*",
+            _currentFilePath);
 
-        if (dialog.ShowDialog() == true)
+        if (!string.IsNullOrWhiteSpace(picked))
         {
             try
             {
-                _activeLora = LoraEngine.ParseLoraAdapter(dialog.FileName);
+                _activeLora = LoraEngine.ParseLoraAdapter(picked);
                 TxtLoraName.Text = _activeLora.Name;
                 TxtLoraRank.Text = $"Adapter Rank (r): {_activeLora.Rank}";
                 TxtLoraAlpha.Text = $"Adapter Alpha (α): {_activeLora.Alpha:F1}";
@@ -780,20 +782,20 @@ public partial class MainWindow : Window
 
     private void BtnSelectModelA_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog { Title = "Select Base Model A", Filter = "Model Files (*.gguf;*.safetensors)|*.gguf;*.safetensors|All Files (*.*)|*.*" };
-        if (dialog.ShowDialog() == true)
+        var picked = WindowsFileDialogs.ShowOpenFile(this, "Select Base Model A", "Model Files (*.gguf;*.safetensors)|*.gguf;*.safetensors|All Files (*.*)|*.*", _modelAPath ?? _currentFilePath);
+        if (!string.IsNullOrWhiteSpace(picked))
         {
-            _modelAPath = dialog.FileName;
+            _modelAPath = picked;
             TxtModelAPath.Text = $"Model A: {Path.GetFileName(_modelAPath)}";
         }
     }
 
     private void BtnSelectModelB_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog { Title = "Select Secondary Model B", Filter = "Model Files (*.gguf;*.safetensors)|*.gguf;*.safetensors|All Files (*.*)|*.*" };
-        if (dialog.ShowDialog() == true)
+        var picked = WindowsFileDialogs.ShowOpenFile(this, "Select Secondary Model B", "Model Files (*.gguf;*.safetensors)|*.gguf;*.safetensors|All Files (*.*)|*.*", _modelBPath ?? _modelAPath ?? _currentFilePath);
+        if (!string.IsNullOrWhiteSpace(picked))
         {
-            _modelBPath = dialog.FileName;
+            _modelBPath = picked;
             TxtModelBPath.Text = $"Model B: {Path.GetFileName(_modelBPath)}";
         }
     }
@@ -822,13 +824,13 @@ public partial class MainWindow : Window
             return;
         }
 
-        var saveDialog = new SaveFileDialog
-        {
-            Title = "Save Merged GGUF Model",
-            Filter = "GGUF Model Files (*.gguf)|*.gguf",
-            FileName = $"{Path.GetFileNameWithoutExtension(pathA)}-SLERP-Merged.gguf"
-        };
-        if (saveDialog.ShowDialog() != true) return;
+        var savePath = WindowsFileDialogs.ShowSaveFile(
+            this,
+            "Save Merged GGUF Model",
+            "GGUF Model Files (*.gguf)|*.gguf",
+            $"{Path.GetFileNameWithoutExtension(pathA)}-SLERP-Merged.gguf",
+            pathA);
+        if (string.IsNullOrWhiteSpace(savePath)) return;
 
         var plan = new ModelMergePlan
         {
@@ -839,9 +841,9 @@ public partial class MainWindow : Window
 
         TxtStatus.Text = "Executing real binary SLERP merge...";
         TxtMergeLog.Text = "Merging tensors on background thread...\n";
-        var (ok, msg) = await System.Threading.Tasks.Task.Run(() => ModelMerger.ExecuteMerge(plan, saveDialog.FileName));
+        var (ok, msg) = await System.Threading.Tasks.Task.Run(() => ModelMerger.ExecuteMerge(plan, savePath));
         TxtMergeLog.Text = msg;
-        TxtStatus.Text = ok ? $"Merged model saved to {Path.GetFileName(saveDialog.FileName)}" : "Merge failed";
+        TxtStatus.Text = ok ? $"Merged model saved to {Path.GetFileName(savePath)}" : "Merge failed";
         MessageBox.Show(msg, ok ? "Merge Complete" : "Merge Error", MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Error);
     }
 
@@ -872,24 +874,24 @@ public partial class MainWindow : Window
             return;
         }
 
-        var saveDialog = new SaveFileDialog
-        {
-            Title = "Export Modified GGUF Model",
-            Filter = "GGUF Model Files (*.gguf)|*.gguf",
-            FileName = Path.GetFileNameWithoutExtension(_currentFilePath) + "-Tuned.gguf"
-        };
+        var savePath = WindowsFileDialogs.ShowSaveFile(
+            this,
+            "Export Modified GGUF Model",
+            "GGUF Model Files (*.gguf)|*.gguf",
+            Path.GetFileNameWithoutExtension(_currentFilePath) + "-Tuned.gguf",
+            _currentFilePath);
 
-        if (saveDialog.ShowDialog() == true)
+        if (!string.IsNullOrWhiteSpace(savePath))
         {
             try
             {
                 TxtStatus.Text = "Exporting modified GGUF model binary...";
                 var sw = System.Diagnostics.Stopwatch.StartNew();
 
-                GgufWriter.SaveHeaderAndMetadata(_currentFilePath, saveDialog.FileName, _currentHeader);
+                GgufWriter.SaveHeaderAndMetadata(_currentFilePath, savePath, _currentHeader);
 
                 sw.Stop();
-                MessageBox.Show($"Successfully exported modified GGUF model header & metadata!\nSaved to: {saveDialog.FileName}\nTime: {sw.ElapsedMilliseconds} ms", "Export Complete", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show($"Successfully exported modified GGUF model header & metadata!\nSaved to: {savePath}\nTime: {sw.ElapsedMilliseconds} ms", "Export Complete", MessageBoxButton.OK, MessageBoxImage.Information);
                 TxtStatus.Text = $"Exported modified model in {sw.ElapsedMilliseconds} ms";
             }
             catch (Exception ex)
@@ -908,19 +910,19 @@ public partial class MainWindow : Window
             return;
         }
 
-        var saveDialog = new SaveFileDialog
-        {
-            Title = "Sanitize & Export Compliant GGUF Model",
-            Filter = "GGUF Model Files (*.gguf)|*.gguf",
-            FileName = Path.GetFileNameWithoutExtension(_currentFilePath) + "-Sanitized.gguf"
-        };
+        var savePath = WindowsFileDialogs.ShowSaveFile(
+            this,
+            "Sanitize & Export Compliant GGUF Model",
+            "GGUF Model Files (*.gguf)|*.gguf",
+            Path.GetFileNameWithoutExtension(_currentFilePath) + "-Sanitized.gguf",
+            _currentFilePath);
 
-        if (saveDialog.ShowDialog() == true)
+        if (!string.IsNullOrWhiteSpace(savePath))
         {
             TxtStatus.Text = "Sanitizing metadata & exporting compliant GGUF model...";
             var sw = System.Diagnostics.Stopwatch.StartNew();
 
-            var (success, msg) = GgufWriter.SanitizeAndExportGguf(_currentFilePath, saveDialog.FileName);
+            var (success, msg) = GgufWriter.SanitizeAndExportGguf(_currentFilePath, savePath);
 
             sw.Stop();
             if (success)
@@ -1007,24 +1009,24 @@ public partial class MainWindow : Window
             return;
         }
 
-        var dialog = new OpenFileDialog
-        {
-            Title = "Select Secondary Model B to Compare",
-            Filter = "GGUF Model Files (*.gguf)|*.gguf|All Files (*.*)|*.*"
-        };
+        var picked = WindowsFileDialogs.ShowOpenFile(
+            this,
+            "Select Secondary Model B to Compare",
+            "GGUF Model Files (*.gguf)|*.gguf|All Files (*.*)|*.*",
+            _currentFilePath);
 
-        if (dialog.ShowDialog() == true)
+        if (!string.IsNullOrWhiteSpace(picked))
         {
             try
             {
-                var headerB = UniversalModelReader.ParseHeader(dialog.FileName);
-                TxtDiffModelB.Text = $"Comparing against: {Path.GetFileName(dialog.FileName)}";
+                var headerB = UniversalModelReader.ParseHeader(picked);
+                TxtDiffModelB.Text = $"Comparing against: {Path.GetFileName(picked)}";
 
                 var diffs = ModelDiffViewer.CompareModels(_currentHeader, headerB);
                 GridDiffResults.ItemsSource = diffs;
 
                 TxtStatus.Text = $"Compared models: found {diffs.Count:N0} differences";
-                MessageBox.Show($"Compared base model against '{Path.GetFileName(dialog.FileName)}'.\nFound {diffs.Count:N0} metadata and tensor shape differences.", "Comparison Complete", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show($"Compared base model against '{Path.GetFileName(picked)}'.\nFound {diffs.Count:N0} metadata and tensor shape differences.", "Comparison Complete", MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
